@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <meta name="theme-color" content="#0f766e">
+    <meta name="theme-color" content="#f6f4ee">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="iconos/favicon-32.png">
     <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Catálogo">
-    <title>Glosario</title>
+    <meta name="apple-mobile-web-app-title" content="Taniuk">
+    <title>Taniuk · Catálogo lingüístico comunitario</title>
     <!--
       Visor de catálogos de lenguas · versión 1.2
       Copyright (c) 2025 Alejandro Estrada
@@ -32,14 +32,25 @@
     -->
     <style>
         :root {
-            --primary:#2563eb; --primary-light:#dbeafe; --bg-body:#f8fafc; --bg-card:#ffffff;
-            --text-main:#0f172a; --text-sub:#475569; --border:#cbd5e1; --success:#16a34a; --error:#dc2626;
-            --warn:#d97706; --shadow:0 10px 25px -5px rgba(0,0,0,0.1); --fs:1rem; --nav-h:64px;
+            color-scheme: light;
+            --primary:#203e62; --primary-light:#f4edc8; --bg-body:#f6f4ee; --bg-card:#ffffff;
+            --bg-soft:#f0ede4; --text-main:#111418; --text-sub:#3f4550; --border:#b9b2a2;
+            --accent:#f2c200; --success:#15803d; --error:#b91c1c; --warn:#b45309;
+            --shadow:0 8px 22px -8px rgba(17,20,24,.18); --fs:1rem; --nav-h:64px;
         }
         @media (prefers-color-scheme: dark) {
-            :root { --bg-body:#0f172a; --bg-card:#1e293b; --text-main:#f8fafc; --text-sub:#94a3b8; --border:#334155; --primary-light:#1e3a5f; }
+            :root {
+                color-scheme: dark; --bg-body:#171f2b; --bg-card:#222d3b; --bg-soft:#2b3746;
+                --text-main:#f4f1e9; --text-sub:#c0c7d0; --border:#526071;
+                --primary:#f2c200; --primary-light:#3b3828; --accent:#f2c200;
+                --success:#55c987; --error:#ff7777; --warn:#f0bd55;
+                --shadow:0 8px 22px -8px rgba(0,0,0,.45);
+            }
         }
-        body.high-contrast { --bg-body:#000; --bg-card:#111; --text-main:#fff; --text-sub:#ffd700; --border:#ffd700; --primary:#ffd700; --success:#00ff88; --error:#ff4444; --primary-light:#333; }
+        body.high-contrast { color-scheme:dark; --bg-body:#000; --bg-card:#080808; --bg-soft:#111; --text-main:#fff; --text-sub:#fff; --border:#fff; --primary:#ffe600; --primary-light:#252000; --accent:#ffe600; --success:#00ff88; --error:#ff5555; --warn:#ffe600; --shadow:none; }
+        .btn-primary { color:#fff; }
+        @media (prefers-color-scheme: dark) { .btn-primary { color:#111418; } }
+        body.high-contrast .btn-primary { color:#000; }
         * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
         body { font-family:system-ui,-apple-system,"Segoe UI","Noto Sans",sans-serif; background:var(--bg-body); color:var(--text-main); margin:0; font-size:var(--fs); line-height:1.55; padding-bottom:calc(var(--nav-h) + 20px); }
         a { color:var(--primary); }
@@ -110,7 +121,7 @@
         .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(clamp(130px,22vw,180px),1fr)); gap:14px; }
         .card { background:var(--bg-card); border-radius:16px; overflow:hidden; border:1px solid var(--border); cursor:pointer; transition:transform .2s, box-shadow .2s; text-align:left; padding:0; color:var(--text-main); }
         .card:hover, .card:focus-visible { transform:translateY(-3px); box-shadow:var(--shadow); }
-        .card img { width:100%; aspect-ratio:1/1; object-fit:cover; background:#e5e7eb; display:block; }
+        .card img { width:100%; aspect-ratio:1/1; object-fit:cover; background:var(--bg-soft); display:block; }
         .card .card-body { padding:10px 12px 12px; }
         .card .card-body b { display:block; font-size:1.05em; line-height:1.25; word-break:break-word; }
         .card-tag { font-size:0.72em; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px; }
@@ -130,7 +141,7 @@
 
         /* Palabra del día */
         .dia { display:grid; grid-template-columns:140px 1fr; gap:14px; align-items:center; background:var(--bg-card); border:2px solid var(--primary); border-radius:18px; padding:14px; margin-bottom:16px; }
-        .dia img { width:140px; height:140px; object-fit:cover; border-radius:14px; background:#e5e7eb; }
+        .dia img { width:140px; height:140px; object-fit:cover; border-radius:14px; background:var(--bg-soft); }
         .dia .w { font-size:clamp(1.5rem,6vw,2.2rem); font-weight:900; color:var(--primary); line-height:1.15; word-break:break-word; }
         @media (max-width:480px) { .dia { grid-template-columns:96px 1fr; } .dia img { width:96px; height:96px; } }
 
@@ -327,10 +338,10 @@
         .lot-tabla { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px; }
         .lot-celda { position:relative; border:2px solid #555; border-radius:10px; background:#fff; color:#111; padding:3px; cursor:pointer; display:flex; flex-direction:column; gap:2px; aspect-ratio:3/4; min-width:0; }
         .lot-celda img { width:100%; flex:1; min-height:0; object-fit:contain; }
-        .lot-celda .n { position:absolute; top:2px; left:4px; font-size:0.65em; font-weight:900; background:#fff; border-radius:4px; padding:0 3px; }
+        .lot-celda .n { position:absolute; top:2px; left:4px; font-size:0.65em; font-weight:900; background:var(--bg-card); border-radius:4px; padding:0 3px; }
         .lot-celda .nm { font-size:clamp(0.55rem,2.6vw,0.78rem); font-weight:800; line-height:1.1; word-break:break-word; text-align:center; }
         .lot-celda.marcada { border-color:var(--primary); box-shadow:0 0 0 3px var(--primary); }
-        .lot-celda.marcada::after { content:'🫘'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:clamp(1.8rem,9vw,2.8rem); background:rgba(37,99,235,0.22); border-radius:8px; }
+        .lot-celda.marcada::after { content:'🫘'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:clamp(1.8rem,9vw,2.8rem); background:rgba(242,194,0,0.22); border-radius:8px; }
         .lot-celda.salio { box-shadow:0 0 0 3px var(--success); }
         .lot-celda.nosalio { opacity:0.45; }
         .lot-salio { display:flex; align-items:center; gap:10px; background:var(--bg-body); border-radius:12px; padding:8px; border:2px solid var(--border); }
@@ -341,6 +352,11 @@
         .texto-largo { white-space:pre-line; }
         /* Identidad, avisos y mantenimiento */
         .brand-fila { display:flex; align-items:center; gap:10px; }
+        .brand-fila .logo { width:44px; height:44px; object-fit:contain; border-radius:11px; }
+        .herramientas-ecosistema { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; padding:12px 14px; margin:14px auto 0; max-width:1180px; border-top:1px solid var(--border); color:var(--text-sub); font-size:.88rem; }
+        .herramientas-ecosistema a { color:var(--primary); font-weight:700; text-decoration:none; }
+        .herramientas-ecosistema a:hover { text-decoration:underline; }
+        .herramientas-ecosistema .proximamente { color:var(--text-sub); }
         .logo { height:clamp(36px,8vw,52px); width:auto; max-width:120px; object-fit:contain; border-radius:8px; }
         .avisos { max-width:1100px; margin:8px auto 0; padding:0 12px; display:flex; flex-direction:column; gap:6px; }
         .franja { display:flex; align-items:center; gap:10px; background:var(--bg-card); border:1px solid var(--border); border-left:6px solid var(--primary); border-radius:10px; padding:8px 10px; font-size:0.95em; }

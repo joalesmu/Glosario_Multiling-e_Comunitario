@@ -362,7 +362,7 @@ const Estado = {
     pintarIdentidad() {
         const id = (this.e || {}).identidad || {}, img = $('app-logo'); if (!img) return;
         if (id.imagen && id.enTitulo) { img.src = id.imagen; img.alt = id.alt || ''; img.classList.remove('oculto'); }
-        else img.classList.add('oculto');
+        else { img.src = 'iconos/taniuk.svg'; img.alt = 'Símbolo de Taniuk'; img.classList.remove('oculto'); }
     },
     /** Pantalla de mantenimiento («cerrado»): imagen, mensaje, regreso y contacto si se eligió. */
     pantalla() {
@@ -737,7 +737,7 @@ const UI = {
         const p = $('pie'); if (!p) return;
         const cfg = Datos.cfg || {};
         p.innerHTML = `<div>${cfg.titulo ? `<b>${esc(cfg.titulo)}</b> · ` : ''}${_ih('visor.pie.contenido')}${cfg.licencia ? ', ' + _ih('visor.pie.licencia', { licencia: cfg.licencia }) : ''}</div>
-            <div>${esc(_i('visor.pie.credito', { autor: AUTOR }))}${APOYO ? ' · ' + esc(_i('visor.pie.apoyo', { x: APOYO })) : ''} · <a href="${esc(REPO_URL || LICENCIA_URL)}" target="_blank" rel="noopener">${_ih('visor.pie.codigo')}</a> · © 2025</div>`;
+            <div>${esc(_i('visor.pie.credito', { autor: AUTOR }))}${APOYO ? ' · ' + esc(_i('visor.pie.apoyo', { x: APOYO })) : ''} · <a href="${esc(REPO_URL || LICENCIA_URL)}" target="_blank" rel="noopener">${_ih('visor.pie.codigo')}</a> · © 2026</div>`;
     },
     abrir(html, { ancho = false, completa = false } = {}) {
         const m = $('modal');
