@@ -1,5 +1,5 @@
 /**
- * 🏛️ SISTEMA DE GESTIÓN LINGÜÍSTICA — catálogo multilingüe comunitario
+ * SISTEMA DE GESTIÓN LINGÜÍSTICA — catálogo multilingüe comunitario
  * ===================================================================
  * Copyright (c) 2025 Alejandro Estrada
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -1218,6 +1218,13 @@ function servicioGenerarPlantillaPro(seleccionados, modo, nNom, nIso, correos, n
   const cfg = getAppConfig(ss);
   const tPal = _tabla(ss, CONFIG.SHEETS.PALABRAS);
   const tTr = _tabla(ss, CONFIG.SHEETS.TRADUCCIONES);
+  const tCategorias = _tabla(ss, CONFIG.SHEETS.CATEGORIAS);
+  const nombreCategoriaPorId = new Map();
+  if (tCategorias) tCategorias.filas.forEach(f => {
+    const id = _s(_get(tCategorias, f, 'id_categoria'));
+    const nombre = _s(_get(tCategorias, f, 'nombre_categoria'));
+    if (id && nombre) nombreCategoriaPorId.set(_k(id), nombre);
+  });
   _requerir(tPal, ['id_palabra'], CONFIG.SHEETS.PALABRAS);
   _requerir(tTr, ['id_palabra', 'id_idioma', 'texto'], CONFIG.SHEETS.TRADUCCIONES);
 
@@ -1234,7 +1241,7 @@ function servicioGenerarPlantillaPro(seleccionados, modo, nNom, nIso, correos, n
   const inst = nueva.insertSheet(tx('plantilla.hojaInstrucciones'), 0);
   inst.getRange(1, 1, 9, 1).setValues([1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => [tx('plantilla.inst.' + i)]));
   inst.setColumnWidth(1, 700).getRange(1, 1).setFontWeight('bold').setFontSize(14);
-  const headers = ['ID_PALABRA', 'CONCEPTO_BASE', 'CATEGORIA', 'IMG_STATUS'];
+  const headers = ['ID_PALABRA', 'CONCEPTO_BASE', 'CATEGORIA', 'CATEGORIA_NOMBRE', 'IMG_STATUS'];
   langs.forEach(l => headers.push(`TRADUCCION_${l.iso}`, `AUDIO_${l.iso}`, `NOTA_${l.iso}`, `DESCRIPCION_${l.iso}`, `TRAD_CAT_${l.iso}`));
   if (_s(nNom) && isoNuevo) headers.push(`TRADUCCION_${isoNuevo}`, `AUDIO_${isoNuevo}`, `NOTA_${isoNuevo}`, `DESCRIPCION_${isoNuevo}`, `TRAD_CAT_${isoNuevo}`);
   h.getRange(1, 1, 1, headers.length).setValues([headers]).setBackground('#1e3a5f').setFontColor('white').setFontWeight('bold');
@@ -1251,7 +1258,9 @@ function servicioGenerarPlantillaPro(seleccionados, modo, nNom, nIso, correos, n
       const idPal = _s(_get(tPal, p, 'id_palabra'));
       if (!idPal) return;
       const textoBase = base.get(_k(idPal)) || '';
-      const row = [idPal, textoBase || tx('plantilla.sinBase'), _s(_get(tPal, p, 'id_categoria')), _s(_get(tPal, p, 'imagen_referencia')) ? '✅' : '❌'];
+      const idCategoria = _s(_get(tPal, p, 'id_categoria'));
+      const nombreCategoria = nombreCategoriaPorId.get(_k(idCategoria)) || '';
+      const row = [idPal, textoBase || tx('plantilla.sinBase'), idCategoria, nombreCategoria, _s(_get(tPal, p, 'imagen_referencia')) ? '✅' : '❌'];
       let pendiente = false;
       langs.forEach(l => {
         const i = idx.get(_k(idPal) + '||' + _k(l.id));
@@ -1270,6 +1279,24 @@ function servicioGenerarPlantillaPro(seleccionados, modo, nNom, nIso, correos, n
 
   h.setFrozenRows(1);
   h.setColumnWidths(1, headers.length, 150);
+
+  // CATEGORIA_NOMBRE es informativa: se puede consultar, pero no modificar.
+  // La columna CATEGORIA conserva el identificador que utiliza la importación.
+  const rangoNombreCategoria = h.getRange(1, 4, h.getMaxRows(), 1);
+  const proteccionCategoria = rangoNombreCategoria.protect()
+    .setDescription('CATEGORIA_NOMBRE: dato informativo de solo lectura');
+  proteccionCategoria.setWarningOnly(false);
+  const editoresProteccion = proteccionCategoria.getEditors();
+  if (editoresProteccion.length) {
+    proteccionCategoria.removeEditors(editoresProteccion);
+  }
+  try {
+    if (proteccionCategoria.canDomainEdit()) {
+      proteccionCategoria.setDomainEdit(false);
+    }
+  } catch (e) {
+    // La protección del rango permanece aplicada.
+  }
 
   const lista = _s(correos).split(/[,;\s]+/).filter(c => /.+@.+\..+/.test(c));
   if (lista.length) DriveApp.getFileById(nueva.getId()).addEditors(lista);
@@ -11880,15 +11907,9 @@ const T_VISOR = {
   "visor.act.aviso.c2": "usas una ventana privada o de incógnito (al cerrarla se borra todo);",
   "visor.act.aviso.c3": "abres el visor en otro navegador, otro teléfono u otra computadora (ahí no estarán);",
   "visor.act.aviso.c4": "en algunos teléfonos, sobre todo iPhone, pasan varias semanas sin abrir el visor.",
-  "visor.act.aviso.instalar": "Si instalas el visor como app (botón ⬇️ arriba), ya no se borran por dejar de usarlo.",
   "visor.act.aviso.recup": "*Para recuperarlas:* toca *📂 Abrir archivo*, elige ese archivo y tus actividades vuelven a aparecer. Sirve también en otro equipo o para compartirlas con otra maestra o maestro.",
   "visor.act.aviso.resp": "*Te recomendamos guardar un respaldo:* toca *💾 Guardar en archivo*. Se descarga un archivo pequeño a tu teléfono o computadora; guárdalo en una carpeta que ubiques, o mándatelo por correo o WhatsApp.",
   "visor.act.aviso.t": "Tus actividades se guardan solo en este navegador",
-  "visor.act.avisoApp.c1": "se borran los datos de la app o del navegador, o se usa una app de limpieza;",
-  "visor.act.avisoApp.c2": "desinstalas la app;",
-  "visor.act.avisoApp.c3": "cambias de teléfono o computadora (ahí no estarán);",
-  "visor.act.avisoApp.ios": "en iPhone y iPad, la app instalada y Safari guardan por separado: lo que hagas en uno no aparece en el otro.",
-  "visor.act.avisoApp.t": "Tus actividades se guardan solo en este aparato",
   "visor.act.basta": "Basta",
   "visor.act.basta.d": "Una letra, varias categorías: ¿cuántas palabras conoces?",
   "visor.act.bastaImp": "Basta en papel",
@@ -11932,7 +11953,7 @@ const T_VISOR = {
   "visor.act.inicialImp.d": "Encierra o escribe la primera letra de cada palabra.",
   "visor.act.irCatalogo": "Ir a ese catálogo",
   "visor.act.lista": "Tus actividades",
-  "visor.act.lleno": "El aparato no tiene más espacio para guardar. Guarda un respaldo en archivo y borra actividades que ya no uses.",
+  "visor.act.lleno": "El navegador no tiene más espacio para guardar. Guarda un respaldo en archivo y borra actividades que ya no uses.",
   "visor.act.loteria": "Lotería",
   "visor.act.loteria.d": "En pantalla, a distancia, impresa o descargada para jugar sin internet.",
   "visor.act.loteriaImp": "Lotería para imprimir",
@@ -12123,7 +12144,6 @@ const T_VISOR = {
   "visor.correo": "Correo",
   "visor.creditos": "Créditos y agradecimientos",
   "visor.cuatroNumeros": "Cuatro números",
-  "visor.cx.buscar": "Buscar catálogo por nombre o lengua",
   "visor.cx.cancelar": "Seguir en el catálogo actual",
   "visor.cx.clave": "Clave (opcional)",
   "visor.cx.clave.d": "Este dispositivo recuerda la clave de cada catálogo por separado.",
@@ -12138,10 +12158,8 @@ const T_VISOR = {
   "visor.cx.pegar.error": "No se pudo leer lo copiado: mantén presionado el recuadro y elige Pegar.",
   "visor.cx.predeterminado": "Volver al catálogo de este visor",
   "visor.cx.recientes": "Catálogos que ya abriste aquí",
-  "visor.cx.sinNombre": "Catálogo sin nombre todavía",
   "visor.cx.sub": "Conecta un catálogo",
   "visor.cx.titulo": "Conectar un catálogo",
-  "visor.cx.ultimaVez": "abierto el {fecha}",
   "visor.dia": "Palabra del día · {lengua}",
   "visor.dic.casi": "¡Casi! Se escribe:",
   "visor.dic.d": "Escucha y escribe. Puedes usar los atajos de teclado de la lengua. No importan mayúsculas ni acentos; vale cualquiera de las formas registradas.",
@@ -12216,7 +12234,6 @@ const T_VISOR = {
   "visor.imp.ajustes.d": "Se recuerdan en este dispositivo para la próxima vez.",
   "visor.imp.bloqueada": "El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio.",
   "visor.imp.boton": "Imprimir o guardar PDF",
-  "visor.imp.cerrarVista": "Cerrar",
   "visor.imp.codigo": "Hoja {c}",
   "visor.imp.creditos": "Incluir créditos del visor en el pie",
   "visor.imp.editables": "Las pistas con borde azul se pueden escribir aquí antes de imprimir.",
@@ -12244,8 +12261,6 @@ const T_VISOR = {
   "visor.imp.tinta.color": "Color",
   "visor.imp.vertical": "Imprime en *Carta*, *vertical*, escala 100 %.",
   "visor.imp.verticalCorto": "vertical, escala 100 %",
-  "visor.imp.vista": "Vista para imprimir",
-  "visor.imp.vistaApp": "Revisa las hojas y usa el botón 🖨️ de la vista para imprimir o guardar en PDF.",
   "visor.imp2.armaSilabas": "Arma con sílabas",
   "visor.imp2.armaSilabas.d": "Cuatro palabras por hoja: las sílabas aparecen desordenadas para recortar y pegar.",
   "visor.imp2.armaSilabas.idea1": "Formar palabras nuevas con las sílabas sobrantes.",
@@ -12648,7 +12663,7 @@ const T_VISOR = {
   "visor.off.fallos": "{n} no se pudieron guardar; vuelve a intentarlo con mejor señal.",
   "visor.off.faltanImg": "Sin conexión: {n} imagen(es) no se verán. Usa 📥 Llevar sin conexión cuando tengas internet.",
   "visor.off.listo": "Listo: {i} imagen(es) y {a} audio(s) guardados en este dispositivo.",
-  "visor.off.nota": "Necesita internet ahora. Se guarda solo en este aparato y puede borrarse si se borran los datos del navegador o de la app.",
+  "visor.off.nota": "Necesita internet ahora. Se guarda solo en este dispositivo y puede borrarse si se limpian los datos del navegador.",
   "visor.off.sinRed": "Ahora no hay conexión. Conéctate y vuelve a intentar.",
   "visor.off.titulo": "Llevar sin conexión",
   "visor.opcion": "Opción",
@@ -12713,7 +12728,7 @@ const T_VISOR = {
   "visor.prog.nuevo": "Nuevo perfil",
   "visor.prog.partidas7": "partidas esta semana",
   "visor.prog.perfil": "Perfil",
-  "visor.prog.privado": "Se guarda solo en este aparato y nunca se envía. Compartir es siempre decisión tuya. Si cambias de teléfono, usa «Guardar copia de mi progreso» antes.",
+  "visor.prog.privado": "Se guarda solo en este aparato y nunca se envía. Compartir es siempre decisión tuya.",
   "visor.prog.quitarPerfil": "Quitar perfil",
   "visor.prog.quitarPerfil.c": "¿Quitar el perfil {perfil} y todo su progreso en este aparato?",
   "visor.prog.recuperar": "Recuperar una copia",
