@@ -185,3 +185,10 @@ Los pasos completos para las comunidades, incluido lo que no se copia (la direcc
 - [ ] Probaste copiar la app con **otra cuenta de Google** y completar [REPLICAR.md](REPLICAR.md) de principio a fin.
 
 Referencias de AppSheet: [Copiar una app](https://support.google.com/appsheet/answer/12491039) · [Dejar que otra persona copie tu app](https://support.google.com/appsheet/answer/10104387).
+
+
+## Compartir la app como plantilla sin datos de una comunidad
+
+No compartas la app de captura que sigue conectada al catálogo real. Usa primero **Colaborar → Compartir app sin catálogo** en Taniuk para generar una hoja vacía. Después crea una copia de la app en AppSheet y cambia la fuente de todas sus tablas a esa hoja vacía. Comprueba tabla por tabla que la copia no conserve conexiones al catálogo original. Solo entonces comparte la copia con permiso **View definition**.
+
+La comunidad receptora podrá usar **More → Copy** y activar la copia de datos para que AppSheet genere una hoja propia. La copia de la app y la creación de su fuente de datos son operaciones de AppSheet; Taniuk prepara la hoja plantilla y documenta el flujo, pero no ejecuta ni autoriza la copia de la definición de AppSheet por API.

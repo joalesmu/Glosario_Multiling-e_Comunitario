@@ -104,6 +104,21 @@ Es lo que permite que el visor muestre tu catálogo.
 
 ---
 
+## Preparar la plantilla desde el catálogo (nuevo en 1.3.3)
+
+Quien administra el catálogo puede iniciar el proceso desde **💠 CATÁLOGO → 🤝 Colaborar → 📱 Compartir app sin catálogo**. Taniuk crea una hoja nueva con la estructura del catálogo, elimina los registros y las conexiones privadas y permite conservar opcionalmente las lenguas y los atajos. La hoja de origen no se modifica. Si se conservan atajos, solo se conservan los generales; las reglas ligadas a correos personales se descartan.
+
+Después, quien administra debe preparar una **copia de la app de AppSheet** y conectarla a la hoja recién creada:
+
+1. En AppSheet abre la app original y usa **Manage → Collaborate & Publish → Copy App**.
+2. En esa copia, entra en **Data → Tables** y cambia la fuente de cada tabla para que use la hoja plantilla recién creada. Revisa todas las tablas; ninguna debe seguir apuntando al catálogo real.
+3. Guarda y prueba que la app de plantilla solo vea tablas vacías y la estructura prevista.
+4. Comparte esa copia de AppSheet con permiso **View definition** y comparte la hoja plantilla como lectora con las personas que la copiarán.
+5. La comunidad receptora abre **My Apps → Shared with me → More → Copy** y activa la copia de datos. AppSheet crea una hoja nueva y la vincula a la nueva app.
+6. La comunidad abre su hoja y sigue **🚀 Primeros pasos**. Si no aparece el menú 💠 CATÁLOGO, debe instalar el código de Apps Script siguiendo el camino C.
+
+> No compartas para copiar la app original del catálogo real. La app de plantilla debe estar conectada únicamente a la hoja vacía generada para compartir. El enlace de la hoja no concede por sí solo permiso para copiar la definición de AppSheet.
+
 ## Para quien prepara la plantilla
 
 Esto lo hace una sola vez quien comparte el modelo (no las comunidades).

@@ -383,21 +383,34 @@ python3 fuentes/visor/sincronizar_textos.py  # copia los textos del visor a Codi
 > Puedes editar `index.html` directamente para un arreglo rápido, pero la próxima vez que alguien lo construya desde `fuentes/` el cambio se perderá. Haz el cambio en la pieza.
 
 ### Pruebas del programa del catálogo (Node.js, sin instalar nada)
-`pruebas/simulador_gas.js` imita lo necesario de Sheets, Drive y Apps Script para ejecutar `Codigo.gs` fuera de Google.
+`pruebas/simulador_gas.js` imita lo necesario de Sheets, Drive y Apps Script para ejecutar `Codigo.gs` fuera de Google. Las pruebas de integración reciben primero la ruta del código y después la del simulador:
 
 ```bash
-node pruebas/prueba_relaciones.js     Codigo.gs pruebas/simulador_gas.js
-node pruebas/prueba_descripciones.js  Codigo.gs pruebas/simulador_gas.js
+node pruebas/prueba_relaciones.js      Codigo.gs pruebas/simulador_gas.js
+node pruebas/prueba_descripciones.js   Codigo.gs pruebas/simulador_gas.js
 node pruebas/prueba_propuestas.js     Codigo.gs pruebas/simulador_gas.js
 node pruebas/prueba_limpiar.js        Codigo.gs pruebas/simulador_gas.js
 node pruebas/prueba_copia_en_blanco.js Codigo.gs pruebas/simulador_gas.js
 node pruebas/prueba_replicar.js       Codigo.gs pruebas/simulador_gas.js
+node pruebas/prueba_audios_lote.js    Codigo.gs pruebas/simulador_gas.js
+node pruebas/prueba_tutorial_interfaz.js Codigo.gs pruebas/simulador_gas.js
+```
+Las pruebas de alcance, índice de idiomas y compatibilidad se ejecutan por separado:
+
+```bash
+node pruebas/prueba_compatibilidad_interfaz.js
+node pruebas/prueba_alcance_interfaz.js Codigo.gs
+node pruebas/prueba_interfaz_github.js
+node pruebas/prueba_traduccion_interfaz_local.js
+node pruebas/prueba_plantilla_compartir.js Codigo.gs
 ```
 Cada una termina con `TODO OK` o con la lista de fallas. Revisa también la sintaxis:
+
 ```bash
-node -e "new Function(require('fs').readFileSync('Codigo.gs','utf8'))"
+node --check Codigo.js  # después de copiar Codigo.gs a Codigo.js
 ```
-(El simulador convierte `const` en `var`; esa revisión detecta, por ejemplo, una constante declarada dos veces, que en Apps Script impediría cargar todo el programa.)
+
+La simulación no reemplaza una prueba real de Apps Script, AppSheet y del visor desplegado. El método `Spreadsheet.toast` se omite en el simulador local porque no forma parte de su doble de prueba; en Google Sheets sigue mostrando las notas contextuales.
 
 ### Prueba de humo del visor (Python + Playwright)
 ```bash
@@ -466,3 +479,26 @@ Abre el visor con un catálogo simulado, genera cada material impreso, revisa qu
 | Los cambios no aparecen | No se publicó, o el catálogo está congelado | 📡 Mostrar los cambios en el visor; revisa el mantenimiento. |
 | Una copia sigue mostrando el catálogo original en su visor | Usa la dirección `/exec` de **su** implementación, no la del original | Implementa la copia (Nueva implementación) y pega su dirección en 🔗 Visor: conexión. |
 | Tras actualizar, el visor de alguien sigue viejo | Su navegador conserva la versión anterior de `index.html` | Recargar la página; en GitHub Pages el cambio puede tardar unos minutos. |
+
+
+## Traducción comunitaria de la interfaz del visor
+
+El visor conserva `V_ES` como inventario de referencia, generado desde `fuentes/visor/textos/visor_es.json` por `fuentes/visor/construir.py`. La opción **🌐 Idioma de los menús** ahora incluye un flujo local de contribución:
+
+1. Se descarga una plantilla CSV con las columnas `texto_original`, `traduccion`, `donde_aparece` y `notas`.
+2. La plantilla incluye metadatos `@codigo`, `@nombre`, `@nombre_es`, `@variante`, `@formato_fechas`, `@traductores`, `@avala`, `@licencia`, `@contacto` y `@version`.
+3. La persona traductora abre el CSV en el visor. Se muestran textos originales, traducciones, búsqueda, paginación, progreso y avisos por variables incompatibles.
+4. La prueba temporal superpone la propuesta al diccionario visible, sin cambiar `interfaz_lengua` ni escribir el paquete instalado. Al salir, `I18n.armar()` recupera el idioma anterior.
+5. La instalación local reutiliza `FORMATO_INTERFAZ = 'catalogo-lenguas-interfaz'`, la clave `interfaz_instaladas` y `I18n.instalar()`. Los borradores se guardan en `interfaz_traduccion_borrador` en el almacenamiento local del navegador.
+6. El paquete JSON es compatible con `interfazInstalar()` en `Codigo.gs`. La administración puede previsualizarlo e incorporarlo a la hoja `TEXTOS`; la publicación del catálogo lo hace disponible para otros dispositivos. Las filas reservadas `@nombre_es`, `@variante`, `@formato_fechas`, `@traductores`, `@avala`, `@licencia`, `@contacto` y `@version` conservan los metadatos comunitarios sin mezclarlos con las claves visibles de la interfaz.
+
+El idioma de la interfaz no altera las lenguas del contenido ni las traducciones de las palabras. Tampoco se envían propuestas automáticamente. La persona debe descargar el JSON y entregarlo a quien administra el catálogo para su revisión.
+
+La lista de claves la controla `visor_es.json`; al agregar una cadena nueva, hay que añadirla allí, ejecutar `construir.py` y `sincronizar_textos.py`, y revisar el resultado de ambos scripts.
+
+
+### Alcance del paquete de traducción comunitaria del visor
+
+Los JSON creados desde el editor local usan el formato `catalogo-lenguas-interfaz` e indican `alcance: visor`. El alcance permite que `interfazInstalar()` calcule el número de cadenas pendientes únicamente sobre `T_VISOR`; no confunde el trabajo de traducción del visor con las cadenas de los menús administrativos de Apps Script. Los paquetes exportados desde `TEXTOS` indican `alcance: completo`.
+
+El botón «Enviar propuesta» descarga el JSON y abre una solicitud en el repositorio configurado. La persona colaboradora debe adjuntar el archivo descargado. Una propuesta no se publica automáticamente: la instalación en `TEXTOS` y su publicación siguen requiriendo revisión del equipo administrador.
