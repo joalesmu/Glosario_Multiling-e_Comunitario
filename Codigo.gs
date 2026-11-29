@@ -3,7 +3,7 @@
  * ===================================================================
  * Copyright (c) 2025 Alejandro Estrada
  * SPDX-License-Identifier: AGPL-3.0-only
- * @version         1.1
+ * @version         1.3.4
  * -------------------------------------------------------------------
  * Este programa es software libre: puedes redistribuirlo y modificarlo según los
  * términos de la Licencia Pública General Affero de GNU, versión 3, con los
@@ -99,11 +99,129 @@ const CONFIG = {
   // Columnas que nunca salen en la API
   // Columnas que nunca salen en la API (los estados son solo para administración)
   COLUMNAS_PRIVADAS: ['texto_captura', 'creado_por', 'correo', 'email', 'estado', 'id_voz', 'lote', 'imagen_ref', 'imagen_publica', 'usar_en_juegos', 'origen', 'consentimiento', 'audio_archivo', 'imagen_nota', 'audio_nota'],
-  VERSION: '1.2',
+  VERSION: '1.3',
   CACHE: { ENABLED: true, TTL: 21600, PREFIX: 'CATALOGO_V2', CHUNK_CHARS: 30000, MAX_CHUNKS: 150 },
   PROPS: { SNAPSHOT_FILE: 'SNAPSHOT_FILE_ID', MANIFIESTO: 'MANIFIESTO', TOKEN: 'API_TOKEN_PUBLICADO' },
   SNAPSHOT_NOMBRE: 'catalogo_publicado.json',
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AYUDA CONTEXTUAL Y TUTORIAL (preferencias por persona; no modifica las hojas)
+// ─────────────────────────────────────────────────────────────────────────────
+const AYUDA_CATALOGO = {
+  bienvenida: { titulo: 'ayuda.bienvenida.titulo', texto: 'ayuda.bienvenida.texto' },
+  panel: { titulo: 'ayuda.panel.titulo', texto: 'ayuda.panel.texto' },
+  primeros: { titulo: 'ayuda.primeros.titulo', texto: 'ayuda.primeros.texto' },
+  diagnostico: { titulo: 'ayuda.diagnostico.titulo', texto: 'ayuda.diagnostico.texto' },
+  hojas: { titulo: 'ayuda.hojas.titulo', texto: 'ayuda.hojas.texto' },
+  editar: { titulo: 'ayuda.editar.titulo', texto: 'ayuda.editar.texto' },
+  propuestas: { titulo: 'ayuda.propuestas.titulo', texto: 'ayuda.propuestas.texto' },
+  medios: { titulo: 'ayuda.medios.titulo', texto: 'ayuda.medios.texto' },
+  faltantes: { titulo: 'ayuda.faltantes.titulo', texto: 'ayuda.faltantes.texto' },
+  traerReporte: { titulo: 'ayuda.traerReporte.titulo', texto: 'ayuda.traerReporte.texto' },
+  imagenes: { titulo: 'ayuda.imagenes.titulo', texto: 'ayuda.imagenes.texto' },
+  estados: { titulo: 'ayuda.estados.titulo', texto: 'ayuda.estados.texto' },
+  publicar: { titulo: 'ayuda.publicar.titulo', texto: 'ayuda.publicar.texto' },
+  compartirApp: { titulo: 'ayuda.compartirApp.titulo', texto: 'ayuda.compartirApp.texto' },
+  hojaTraducir: { titulo: 'ayuda.hojaTraducir.titulo', texto: 'ayuda.hojaTraducir.texto' },
+  ilustrar: { titulo: 'ayuda.ilustrar.titulo', texto: 'ayuda.ilustrar.texto' },
+  importar: { titulo: 'ayuda.importar.titulo', texto: 'ayuda.importar.texto' },
+  intercambio: { titulo: 'ayuda.intercambio.titulo', texto: 'ayuda.intercambio.texto' },
+  avisos: { titulo: 'ayuda.avisos.titulo', texto: 'ayuda.avisos.texto' },
+  constancias: { titulo: 'ayuda.constancias.titulo', texto: 'ayuda.constancias.texto' },
+  conexion: { titulo: 'ayuda.conexion.titulo', texto: 'ayuda.conexion.texto' },
+  lenguas: { titulo: 'ayuda.lenguas.titulo', texto: 'ayuda.lenguas.texto' },
+  equipo: { titulo: 'ayuda.equipo.titulo', texto: 'ayuda.equipo.texto' },
+  voces: { titulo: 'ayuda.voces.titulo', texto: 'ayuda.voces.texto' },
+  fuentes: { titulo: 'ayuda.fuentes.titulo', texto: 'ayuda.fuentes.texto' },
+  atajos: { titulo: 'ayuda.atajos.titulo', texto: 'ayuda.atajos.texto' },
+  relaciones: { titulo: 'ayuda.relaciones.titulo', texto: 'ayuda.relaciones.texto' },
+  ajustes: { titulo: 'ayuda.ajustes.titulo', texto: 'ayuda.ajustes.texto' },
+  duplicados: { titulo: 'ayuda.duplicados.titulo', texto: 'ayuda.duplicados.texto' },
+  copias: { titulo: 'ayuda.copias.titulo', texto: 'ayuda.copias.texto' },
+  reparar: { titulo: 'ayuda.reparar.titulo', texto: 'ayuda.reparar.texto' },
+  codigos: { titulo: 'ayuda.codigos.titulo', texto: 'ayuda.codigos.texto' },
+  reglas: { titulo: 'ayuda.reglas.titulo', texto: 'ayuda.reglas.texto' },
+  captura: { titulo: 'ayuda.captura.titulo', texto: 'ayuda.captura.texto' },
+  reconstruir: { titulo: 'ayuda.reconstruir.titulo', texto: 'ayuda.reconstruir.texto' },
+  respaldo: { titulo: 'ayuda.respaldo.titulo', texto: 'ayuda.respaldo.texto' },
+  limpiar: { titulo: 'ayuda.limpiar.titulo', texto: 'ayuda.limpiar.texto' },
+  idioma: { titulo: 'ayuda.idioma.titulo', texto: 'ayuda.idioma.texto' }
+};
+
+/** Muestra una nota una sola vez por persona, catálogo y función. No escribe en ninguna hoja. */
+function _ayudaFuncionPrimeraVez_(clave) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const props = PropertiesService.getUserProperties();
+    const prefijo = 'CAT_GUIA_V1_' + ss.getId() + '_';
+    const bienvenidaKey = prefijo + 'bienvenida';
+    const funcionKey = prefijo + clave;
+    // En Google Sheets existe toast(); algunos simuladores locales no implementan ese método.
+    if (typeof ss.toast !== 'function') return;
+    const bienvenidaPendiente = props.getProperty(bienvenidaKey) !== '1';
+    const def = AYUDA_CATALOGO[clave];
+    const funcionPendiente = !!def && props.getProperty(funcionKey) !== '1';
+    if (!bienvenidaPendiente && !funcionPendiente) return;
+
+    const partes = [];
+    if (bienvenidaPendiente) partes.push(tx('ayuda.bienvenida.texto'));
+    if (funcionPendiente && clave !== 'bienvenida') partes.push(tx(def.texto));
+    const titulo = bienvenidaPendiente ? tx('ayuda.bienvenida.titulo') : tx(def.titulo);
+    ss.toast(partes.join('\n\n'), titulo, 10);
+    if (bienvenidaPendiente) props.setProperty(bienvenidaKey, '1');
+    if (funcionPendiente) props.setProperty(funcionKey, '1');
+  } catch (e) {
+    // La ayuda nunca debe impedir que se abra una función, incluso si el usuario no puede guardar propiedades.
+    console.warn('No se pudo mostrar o registrar la ayuda contextual: ' + e);
+  }
+}
+
+/** Guía general paso a paso y referencia breve de las funciones principales. */
+function uiTutorial() {
+  const grupos = [
+    { titulo: 'tutorial.g.inicio', claves: ['primeros', 'panel', 'diagnostico'] },
+    { titulo: 'tutorial.g.trabajo', claves: ['editar', 'propuestas', 'medios', 'faltantes', 'traerReporte', 'imagenes', 'estados'] },
+    { titulo: 'tutorial.g.colaborar', claves: ['compartirApp', 'hojaTraducir', 'ilustrar', 'importar', 'intercambio', 'copias', 'avisos', 'constancias'] },
+    { titulo: 'tutorial.g.publicar', claves: ['publicar', 'conexion', 'reconstruir'] },
+    { titulo: 'tutorial.g.configurar', claves: ['lenguas', 'equipo', 'voces', 'fuentes', 'atajos', 'relaciones', 'ajustes', 'idioma'] },
+    { titulo: 'tutorial.g.mantener', claves: ['hojas', 'duplicados', 'reparar', 'codigos', 'reglas', 'captura', 'respaldo', 'limpiar'] }
+  ];
+  const secciones = grupos.map(g => {
+    const items = g.claves.map(k => {
+      const a = AYUDA_CATALOGO[k];
+      return a ? `<article><h4>${txh(a.titulo)}</h4><p>${txh(a.texto)}</p></article>` : '';
+    }).join('');
+    return `<details><summary>${txh(g.titulo)}</summary><div class="grupo">${items}</div></details>`;
+  }).join('');
+  const html = `
+    <style>
+      body{font:14px/1.55 Arial,sans-serif;color:#1f2937;margin:0;padding:18px;background:#fff}
+      h2{margin:0 0 6px;font-size:20px} h3{margin:18px 0 6px;font-size:16px}
+      p{margin:6px 0 12px} .intro,.aviso{padding:12px;border:1px solid #dbe3ed;border-radius:9px;background:#f8fafc}
+      .pasos{padding-left:22px}.pasos li{margin:7px 0} details{border:1px solid #e2e8f0;border-radius:9px;margin:9px 0;overflow:hidden}
+      summary{cursor:pointer;padding:11px 13px;font-weight:700;background:#f8fafc} .grupo{padding:2px 13px 10px}
+      article{padding:7px 0;border-bottom:1px solid #edf1f5} article:last-child{border:0}
+      h4{font-size:14px;margin:5px 0} article p{margin:3px 0 6px;color:#475569}
+      .aviso{margin-top:14px;background:#fffaf0;border-color:#f1d7a7}
+    </style>
+    <h2>${txh('tutorial.titulo')}</h2>
+    <div class="intro">${txh('tutorial.intro')}</div>
+    <h3>${txh('tutorial.recorrido')}</h3>
+    <ol class="pasos">
+      <li>${txh('tutorial.paso1')}</li>
+      <li>${txh('tutorial.paso2')}</li>
+      <li>${txh('tutorial.paso3')}</li>
+      <li>${txh('tutorial.paso4')}</li>
+      <li>${txh('tutorial.paso5')}</li>
+      <li>${txh('tutorial.paso6')}</li>
+    </ol>
+    <h3>${txh('tutorial.referencia')}</h3>
+    ${secciones}
+    <div class="aviso">${txh('tutorial.compatibilidad')}</div>
+  `;
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(760).setHeight(700), tx('tutorial.titulo'));
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. MENÚ DE ADMINISTRACIÓN
@@ -123,54 +241,73 @@ function _construirMenu() {
   _dicMemo = null;
   const ui = SpreadsheetApp.getUi();
   let nuevo = false;
-  try { const ss = SpreadsheetApp.getActiveSpreadsheet(); nuevo = !ss.getSheetByName(CONFIG.SHEETS.CONFIG) || !getAppConfig(ss).titulo || _copiaSinIdentidad(ss) || _esPlantilla(ss); } catch (e) { nuevo = false; }
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    nuevo = !ss.getSheetByName(CONFIG.SHEETS.CONFIG) || !getAppConfig(ss).titulo || _copiaSinIdentidad(ss) || _esPlantilla(ss);
+  } catch (e) { nuevo = false; }
+
   const m = ui.createMenu(tx('menu.titulo'));
   if (nuevo) m.addItem(tx('menu.herr.primeros'), 'uiAsistenteInicial').addSeparator();
-  m.addItem(tx('menu.panel'),      'uiPanel')
-    .addItem(tx('menu.comoVa'),     'uiEstadoCatalogo')
-    .addSeparator()
-    .addItem(tx('menu.editar'),     'uiEditar')
+
+  const trabajo = ui.createMenu(tx('menu.trabajo'))
+    .addItem(tx('menu.editar'), 'uiEditar')
     .addItem(tx('menu.propuestas'), 'uiPropuestas')
-    .addItem(tx('menu.medios'),     'uiMedios')
-    .addSubMenu(ui.createMenu(tx('menu.falta'))
-      .addItem(tx('menu.falta.lista'),     'uiGenerarReporteAvanzado')
-      .addItem(tx('menu.falta.guardar'),   'servicioImportarDesdeReporte')
-      .addItem(tx('menu.falta.imagenes'),  'uiGenerarDashboardAdmin'))
-    .addItem(tx('menu.estados'),    'uiEstados')
-    .addItem(tx('menu.publicar'),   'uiPublicarCatalogo')
+    .addItem(tx('menu.medios'), 'uiMedios')
+    .addSubMenu(ui.createMenu(tx('menu.completar'))
+      .addItem(tx('menu.falta.lista'), 'uiGenerarReporteAvanzado')
+      .addItem(tx('menu.falta.guardar'), 'servicioImportarDesdeReporte')
+      .addItem(tx('menu.falta.imagenes'), 'uiGenerarDashboardAdmin'))
+    .addItem(tx('menu.estados'), 'uiEstados')
+    .addItem(tx('menu.comoVa'), 'uiEstadoCatalogo');
+
+  const colaborar = ui.createMenu(tx('menu.colaborar'))
+    .addItem(tx('menu.compartir.app'), 'uiPrepararCompartirComunidad')
+    .addItem(tx('menu.compartir.hoja'), 'uiConfigurarPlantillaInteligente')
+    .addItem(tx('menu.falta.ilustrar'), 'uiMediosIlustrar')
+    .addItem(tx('menu.compartir.traer'), 'uiImportarDatos')
+    .addItem(tx('menu.compartir.comunidades'), 'uiIntercambio')
+    .addItem(tx('menu.ramas'), 'uiRamas')
     .addSeparator()
-    .addSubMenu(ui.createMenu(tx('menu.colaborar'))
-      .addItem(tx('menu.compartir.hoja'),        'uiConfigurarPlantillaInteligente')
-      .addItem(tx('menu.falta.ilustrar'),        'uiMediosIlustrar')
-      .addItem(tx('menu.compartir.traer'),       'uiImportarDatos')
-      .addItem(tx('menu.compartir.comunidades'), 'uiIntercambio')
-      .addItem(tx('menu.avisos'),                'uiAvisos')
-      .addItem(tx('menu.constancia'),            'uiConstancia')
-      .addItem(tx('menu.herr.direccion'),        'uiVerEnlaceApi'))
+    .addItem(tx('menu.avisos'), 'uiAvisos')
+    .addItem(tx('menu.constancia'), 'uiConstancia');
+
+  const publicar = ui.createMenu(tx('menu.publicacion'))
+    .addItem(tx('menu.publicar'), 'uiPublicarCatalogo')
+    .addItem(tx('menu.herr.direccion'), 'uiVerEnlaceApi')
+    .addItem(tx('menu.herr.visor'), 'servicioLimpiarCache');
+
+  const configurar = ui.createMenu(tx('menu.configurar'))
+    .addItem(tx('menu.lenguas'), 'uiLenguas')
+    .addItem(tx('menu.equipo'), 'uiEquipo')
+    .addItem(tx('menu.voces'), 'uiVoces')
+    .addItem(tx('menu.fuentes'), 'uiFuentes')
+    .addItem(tx('menu.atajos'), 'uiReemplazos')
+    .addItem(tx('menu.tiposRel'), 'uiTiposRelacion')
+    .addItem(tx('menu.herr.datos'), 'uiAjustes')
     .addSeparator()
-    .addSubMenu(ui.createMenu(tx('menu.configurar'))
-      .addItem(tx('menu.lenguas'),    'uiLenguas')
-      .addItem(tx('menu.equipo'),     'uiEquipo')
-      .addItem(tx('menu.voces'),      'uiVoces')
-      .addItem(tx('menu.fuentes'),    'uiFuentes')
-      .addItem(tx('menu.atajos'),     'uiReemplazos')
-      .addItem(tx('menu.tiposRel'),   'uiTiposRelacion')
-      .addItem(tx('menu.herr.datos'), 'uiAjustes')
-      .addSeparator()
-      .addItem(tx('menu.herr.primeros'), 'uiAsistenteInicial'))
-    .addSubMenu(ui.createMenu(tx('menu.mantenimiento'))
-      .addItem(tx('menu.coincidencias'),      'uiCoincidencias')
-      .addItem(tx('menu.ramas'),              'uiRamas')
-      .addItem(tx('menu.herr.reparar'),       'servicioInstalacionCarpetas')
-      .addItem(tx('menu.herr.codigos'),       'servicioRepararIDs')
-      .addItem(tx('menu.herr.aplicarAtajos'), 'servicioNormalizacionTexto')
-      .addItem(tx('menu.herr.modoCaptura'),   'servicioActivarModoCaptura')
-      .addItem(tx('menu.herr.visor'),         'servicioLimpiarCache')
-      .addItem(tx('menu.compartir.copia'),    'uiExportarDatos')
-      .addSeparator()
-      .addItem(tx('menu.herr.limpiar'),       'uiLimpiar'))
+    .addItem(tx('menu.herr.primeros'), 'uiAsistenteInicial')
+    .addItem(tx('menu.idioma'), 'uiIdiomaMenus');
+
+  const mantenimiento = ui.createMenu(tx('menu.mantenimiento'))
+    .addItem(tx('menu.diagnostico'), 'uiDiagnosticoEstructura')
+    .addItem(tx('menu.hojas'), 'uiGestionHojas')
     .addSeparator()
-    .addItem(tx('menu.idioma'),     'uiIdiomaMenus')
+    .addItem(tx('menu.herr.reparar'), 'servicioInstalacionCarpetas')
+    .addItem(tx('menu.herr.codigos'), 'servicioRepararIDs')
+    .addItem(tx('menu.herr.aplicarAtajos'), 'servicioNormalizacionTexto')
+    .addItem(tx('menu.herr.modoCaptura'), 'servicioActivarModoCaptura')
+    .addSeparator()
+    .addItem(tx('menu.compartir.copia'), 'uiExportarDatos')
+    .addItem(tx('menu.herr.limpiar'), 'uiLimpiar');
+
+  m.addItem(tx('menu.panel'), 'uiPanel')
+    .addItem(tx('menu.tutorial'), 'uiTutorial')
+    .addSeparator()
+    .addSubMenu(trabajo)
+    .addSubMenu(colaborar)
+    .addSubMenu(publicar)
+    .addSubMenu(configurar)
+    .addSubMenu(mantenimiento)
     .addToUi();
 }
 
@@ -603,6 +740,7 @@ function _hojaReglas(ss) {
 // ── Diálogo "Buscar y reemplazar" ────────────────────────────────────────────
 
 function uiReemplazos() {
+  _ayudaFuncionPrimeraVez_('atajos');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   _hojaReglas(ss);
   const opcionesIdioma = [`<option value="*">${txh('atajos.todas')}</option>`].concat(
@@ -830,6 +968,7 @@ function reemplazosListar() {
 
 /** Agrega texto_captura y creado_por a TRADUCCIONES y migra los textos actuales. */
 function servicioActivarModoCaptura() {
+  _ayudaFuncionPrimeraVez_('captura');
   const ui = SpreadsheetApp.getUi();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const resp = ui.alert(tx('captura.titulo'), tx('captura.texto'), ui.ButtonSet.YES_NO);
@@ -848,6 +987,7 @@ function servicioActivarModoCaptura() {
 }
 
 function servicioNormalizacionTexto() {
+  _ayudaFuncionPrimeraVez_('reglas');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const lock = _lock();
   try {
@@ -874,6 +1014,7 @@ function tareaAutomatica() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function uiGenerarReporteAvanzado() {
+  _ayudaFuncionPrimeraVez_('faltantes');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const html = `
     ${_tScript()}
@@ -984,6 +1125,7 @@ function procesarReporteBack(seleccionados, opts) {
 
 /** Importa a TRADUCCIONES lo escrito en "NUEVA TRADUCCIÓN" de la Mesa (filas en estado PENDIENTE). */
 function servicioImportarDesdeReporte() {
+  _ayudaFuncionPrimeraVez_('traerReporte');
   const ui = SpreadsheetApp.getUi();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const tM0 = _tabla(ss, CONFIG.SHEETS.REPORT);
@@ -1042,6 +1184,7 @@ function servicioImportarDesdeReporte() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function uiGenerarDashboardAdmin() {
+  _ayudaFuncionPrimeraVez_('imagenes');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cfg = getAppConfig(ss);
   const tPal = _tabla(ss, CONFIG.SHEETS.PALABRAS);
@@ -1078,7 +1221,147 @@ function uiGenerarDashboardAdmin() {
 // 6. PLANTILLAS PARA COLABORADORES E IMPORTACIÓN (ETL)
 // ─────────────────────────────────────────────────────────────────────────────
 
+
+/**
+ * Prepara una hoja de catálogo vacía y segura para que otra comunidad pueda copiar la app.
+ * No modifica el catálogo de origen. La copia conserva estructura, validaciones y formato,
+ * pero elimina vocabulario, personas, equipo, contactos, permisos, claves y conexiones.
+ */
+function uiPrepararCompartirComunidad() {
+  _ayudaFuncionPrimeraVez_('compartirApp');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  _requerirAdmin(ss);
+  if (!ss.getSheetByName(CONFIG.SHEETS.CONFIG)) throw new Error(tx('comun.sinPreparar'));
+  if (_esPlantilla(ss)) throw new Error('Esta hoja ya es una plantilla. Abre el catálogo principal para preparar una nueva versión compartible.');
+  const cfg = _configCruda(ss);
+  const appId = _s(cfg.APPSHEET_APP_ID);
+  const html = `
+    <style>
+      body{font:13px Arial,sans-serif;color:#243247;margin:0}.caja{padding:16px}
+      h2{margin:0 0 8px;color:#203e62}p{line-height:1.45;color:#566273}
+      label{display:block;margin:11px 0}input[type=text]{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:7px}
+      .op{display:flex;gap:8px;align-items:flex-start}.op input{margin-top:3px}
+      .nota{background:#f2f5f8;border-radius:8px;padding:10px;margin:12px 0}.boton{width:100%;padding:12px;border:0;border-radius:8px;background:#203e62;color:white;font-weight:bold;cursor:pointer}
+      .ok{background:#e8f5e9;padding:12px;border-radius:8px;margin-top:12px}.error{background:#ffefed;padding:12px;border-radius:8px;margin-top:12px}
+      a{color:#164f83;overflow-wrap:anywhere}code{overflow-wrap:anywhere}
+    </style>
+    <div class="caja" id="form">
+      <h2>Compartir Taniuk con otra comunidad</h2>
+      <p>Se creará una copia independiente de esta hoja, conservando la estructura de Taniuk pero sin los datos del catálogo. Tu catálogo actual no se modifica.</p>
+      <label>Nombre de la plantilla<input id="nombre" type="text" value="Taniuk · Plantilla para otra comunidad"></label>
+      <label class="op"><input id="lenguas" type="checkbox" checked><span><b>Conservar las lenguas registradas</b><br><small>Conserva nombres, códigos y alfabetos; elimina las carpetas de audio y video.</small></span></label>
+      <label class="op"><input id="atajos" type="checkbox" checked><span><b>Conservar los atajos de escritura</b><br><small>Útil si la plantilla se compartirá con comunidades que usan las mismas grafías.</small></span></label>
+      <label class="op"><input id="enlace" type="checkbox"><span><b>Permitir ver la hoja a quien tenga el enlace</b><br><small>Solo se comparte la plantilla vacía, como lectora. No da acceso al catálogo original.</small></span></label>
+      <div class="nota"><b>Importante sobre AppSheet</b><br>La copia de AppSheet se prepara por separado. Primero se crea esta hoja vacía; después se copia la app y se conectan sus tablas a esta plantilla. Nunca se debe compartir para copiar la app que sigue conectada al catálogo real.</div>
+      <p><b>Código AppSheet registrado:</b> ${appId ? `<code>${_escT(appId)}</code>` : 'No hay un código registrado. Podrás generar la hoja, pero primero tendrás que configurar AppSheet.'}</p>
+      <button class="boton" id="crear" onclick="crear()">Crear plantilla independiente</button>
+      <div id="estado" aria-live="polite"></div>
+    </div>
+    <script>
+      const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'})[c]);
+      function crear(){
+        const b=$('crear');b.disabled=true;b.textContent='Creando una copia vacía…';$('estado').textContent='';
+        const op={nombre:$('nombre').value,conservarLenguas:$('lenguas').checked,conservarAtajos:$('atajos').checked,compartirEnlace:$('enlace').checked};
+        google.script.run.withFailureHandler(e=>{b.disabled=false;b.textContent='Crear plantilla independiente';const m=document.createElement('div');m.className='error';m.textContent=String(e.message||e);$('estado').replaceChildren(m);})
+          .withSuccessHandler(r=>{
+            $('form').innerHTML='<h2>Plantilla creada</h2><div class="ok"><b>'+esc(r.nombre)+'</b><p>La copia está vacía y conserva la estructura. El catálogo original no se modificó.</p><p><a target="_blank" href="'+esc(r.url)+'">Abrir la hoja plantilla</a></p>'+(r.compartida?'<p>Acceso de lectura mediante enlace activado.</p>':'<p>La hoja permanece privada. Compártela desde Drive con las personas correspondientes.</p><p>'+esc(r.avisoCompartir||'')+'</p>')+'</div>'+
+            '<h3>Preparar la copia de AppSheet</h3><ol><li>Abre <a target="_blank" href="https://www.appsheet.com/home/apps">Mis aplicaciones de AppSheet</a> y localiza la app original.</li><li>En el editor, usa <b>Manage → Collaborate & Publish → Copy App</b>.</li><li>En la copia, cambia la fuente de cada tabla para que apunte a la hoja plantilla recién creada. Comprueba que ninguna tabla siga conectada al catálogo real.</li><li>Guarda y prueba la copia. Después compártela con permiso <b>View definition</b> para que la otra comunidad pueda copiarla.</li><li>La comunidad receptora entra en <b>Shared with me → More → Copy</b> y activa la copia de datos. AppSheet genera una hoja propia vinculada a su app.</li></ol>'+
+            '<p><b>Código de la app de origen:</b> <code>'+esc(r.appId||'No registrado')+'</code></p><p><a target="_blank" href="https://support.google.com/appsheet/answer/12491039">Guía oficial para copiar aplicaciones de AppSheet</a></p>'+
+            '<p class="nota">Si al abrir la hoja nueva no aparece el menú de Taniuk, comprueba que el proyecto de Apps Script vinculado se haya copiado. Si no, sigue el procedimiento de instalación de Codigo.gs de la guía de replicación.</p>';
+          }).crearPlantillaComunidad(op);
+      }
+    </script>`;
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(650), 'Compartir Taniuk sin datos del catálogo');
+}
+
+/** Sanea una copia de hoja sin tocar el catálogo de origen ni crear respaldos con datos privados. */
+function _sanearLibroComoPlantilla(copia, op) {
+  op = op || {};
+  const S = CONFIG.SHEETS;
+  const conservar = new Set();
+  if (op.conservarLenguas) conservar.add(S.IDIOMAS);
+  if (op.conservarAtajos) conservar.add(S.REGLAS);
+  // Elimina filas de contenido, no hojas: se conservan encabezados, validaciones y formato.
+  HOJAS_LIMPIABLES().forEach(nombreHoja => {
+    if (conservar.has(nombreHoja)) return;
+    const sh = copia.getSheetByName(nombreHoja);
+    if (sh && sh.getLastRow() > 1 && sh.getLastColumn() > 0) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+  });
+  [S.EQUIPO, S.HISTORIAL, S.COPIAS, S.AVISOS, S.AUDIT].forEach(nombreHoja => {
+    const sh = copia.getSheetByName(nombreHoja);
+    if (sh && sh.getLastRow() > 1 && sh.getLastColumn() > 0) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+  });
+  // Las lenguas conservadas mantienen nombres y códigos, nunca carpetas ni referencias del origen.
+  if (op.conservarLenguas) {
+    const sh = copia.getSheetByName(S.IDIOMAS);
+    if (sh && sh.getLastRow() > 1) {
+      const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => _k(x)), last = sh.getLastRow();
+      ['carpeta_audios', 'carpeta_videos', 'id_fuente_alfabeto'].forEach(col => {
+        const i = headers.indexOf(_k(col)); if (i > -1) sh.getRange(2, i + 1, last - 1, 1).clearContent();
+      });
+    }
+  }
+  // Si se conservan atajos, solo viajan los generales; los asociados a un correo son privados.
+  if (op.conservarAtajos) {
+    const sh = copia.getSheetByName(S.REGLAS);
+    if (sh && sh.getLastRow() > 1) {
+      const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => _k(x));
+      const iAplica = headers.indexOf('aplica_a'), last = sh.getLastRow();
+      if (iAplica > -1) {
+        const valores = sh.getRange(2, iAplica + 1, last - 1, 1).getValues();
+        valores.forEach((row, i) => {
+          const aplica = _k(row[0]);
+          if (aplica && aplica !== 'todos' && aplica !== 'todo') sh.getRange(i + 2, 1, 1, sh.getLastColumn()).clearContent();
+        });
+      }
+    }
+  }
+  // CONFIGURACION queda sin identidad, datos de contacto, claves, URLs, carpetas ni código AppSheet.
+  const shCfg = copia.getSheetByName(S.CONFIG);
+  if (!shCfg) throw new Error('La copia no contiene la hoja CONFIGURACION.');
+  const headers = shCfg.getRange(1, 1, 1, shCfg.getLastColumn()).getValues()[0].map(x => _s(x).toUpperCase());
+  const fila = Array(headers.length).fill('');
+  const set = (key, value) => { const i = headers.indexOf(key); if (i > -1) fila[i] = value; };
+  set('VERSION_ESTRUCTURA', VERSION_ESTRUCTURA);
+  set('PLANTILLA', 'Sí');
+  set('ID_HOJA', copia.getId());
+  if (headers.length) shCfg.getRange(2, 1, 1, headers.length).setNumberFormat('@').setValues([fila]);
+  return { conservarLenguas: !!op.conservarLenguas, conservarAtajos: !!op.conservarAtajos };
+}
+
+/** Crea y sanea la copia de plantilla. La operación es no destructiva para el catálogo original. */
+function crearPlantillaComunidad(op) {
+  op = op || {};
+  const origen = SpreadsheetApp.getActiveSpreadsheet();
+  _requerirAdmin(origen);
+  if (!origen.getSheetByName(CONFIG.SHEETS.CONFIG) || _esPlantilla(origen)) throw new Error('Abre un catálogo principal configurado; no se puede generar una plantilla desde otra plantilla.');
+  const nombre = _s(op.nombre).slice(0, 100) || 'Taniuk · Plantilla para otra comunidad';
+  const cfgOrigen = _configCruda(origen);
+  const appId = _s(cfgOrigen.APPSHEET_APP_ID);
+  const archivoOrigen = DriveApp.getFileById(origen.getId());
+  // La copia nace en Mi unidad, no en la carpeta compartida del catálogo: evita heredar acceso antes del saneamiento.
+  const archivoCopia = archivoOrigen.makeCopy(nombre);
+  let copia;
+  try {
+    copia = SpreadsheetApp.openById(archivoCopia.getId());
+    _sanearLibroComoPlantilla(copia, op);
+    archivoCopia.setName(nombre);
+    SpreadsheetApp.flush();
+    let compartida = false, avisoCompartir = '';
+    if (op.compartirEnlace) {
+      try { archivoCopia.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); compartida = true; }
+      catch (e) { avisoCompartir = 'Google no permitió activar el acceso por enlace: ' + e.message; }
+    }
+    return { id: copia.getId(), nombre, url: copia.getUrl(), compartida, avisoCompartir, appId };
+  } catch (e) {
+    // Si la preparación falla, la copia parcial se envía a la papelera; el original permanece intacto.
+    try { archivoCopia.setTrashed(true); } catch (_) {}
+    throw new Error('No se pudo preparar la plantilla. El catálogo original sigue intacto. Detalle: ' + e.message);
+  }
+}
+
 function uiConfigurarPlantillaInteligente() {
+  _ayudaFuncionPrimeraVez_('hojaTraducir');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const nombres = JSON.stringify({ NUEVA: tx('plantilla.archivo.nuevas', { fecha: hoy }), FALTANTES: tx('plantilla.archivo.faltantes', { fecha: hoy }) }).replace(/</g, '\\u003c');
@@ -1304,6 +1587,7 @@ function servicioGenerarPlantillaPro(seleccionados, modo, nNom, nIso, correos, n
 }
 
 function uiImportarDatos() {
+  _ayudaFuncionPrimeraVez_('importar');
   const html = `${_tScript()}<div style="font-family:sans-serif;padding:20px;text-align:center;">
     <h3 style="color:#1e3a5f;">${txh('traer.titulo')}</h3>
     <p style="font-size:13px;color:#475569;text-align:left;">${txh('traer.intro')}</p>
@@ -1935,6 +2219,7 @@ function _hash(s) {
 }
 
 function uiPublicarCatalogo() {
+  _ayudaFuncionPrimeraVez_('publicar');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const r = publicarCatalogo(ss, true);
   const d = _porQueNoSeVen(ss);
@@ -2064,6 +2349,7 @@ function claveCambiar(accion) {
 }
 
 function uiVerEnlaceApi() {
+  _ayudaFuncionPrimeraVez_('conexion');
   const html = `<style>body{font-family:sans-serif;font-size:13px;color:#1f2937;margin:0}.c{padding:12px;line-height:1.5}
       input:not([type=checkbox]):not([type=radio]),textarea{width:100%;font-size:13px;padding:7px;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit}
       button,.btn{display:inline-block;padding:8px 12px;border:none;border-radius:6px;font-weight:bold;cursor:pointer;background:#e2e8f0;margin:6px 4px 0 0;color:#1f2937;text-decoration:none;font-size:13px}
@@ -2296,6 +2582,7 @@ function uiVerEnlaceApi() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function servicioRepararIDs() {
+  _ayudaFuncionPrimeraVez_('codigos');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const defs = [
     { n: CONFIG.SHEETS.CATEGORIAS, id: 'id_categoria' },
@@ -2319,6 +2606,7 @@ function servicioRepararIDs() {
 
 /** Verifica y repara la estructura sin borrar datos (menú y panel). */
 function servicioInstalacionCarpetas() {
+  _ayudaFuncionPrimeraVez_('reparar');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const lock = _lock();
   let rep, r;
@@ -2344,6 +2632,7 @@ function _activarAutomatizacion() {
 }
 
 function servicioLimpiarCache() {
+  _ayudaFuncionPrimeraVez_('reconstruir');
   try {
     const cache = CacheService.getScriptCache();
     cache.remove(`${CONFIG.CACHE.PREFIX}_meta`);
@@ -2358,6 +2647,7 @@ function servicioLimpiarCache() {
 
 /** Respaldo .xlsx en la carpeta RESPALDOS, junto a la hoja de cálculo. */
 function uiExportarDatos() {
+  _ayudaFuncionPrimeraVez_('respaldo');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const ts = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HHmm');
   const resp = UrlFetchApp.fetch(`https://docs.google.com/spreadsheets/d/${ss.getId()}/export?format=xlsx`, {
@@ -2900,6 +3190,7 @@ function guardarIdioma(d) {
 // ── Asistente inicial ────────────────────────────────────────────────────────
 
 function uiAsistenteInicial() {
+  _ayudaFuncionPrimeraVez_('primeros');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let ident = null, plantilla = false;
   try { ident = _asegurarIdentidad(ss); plantilla = _esPlantilla(ss); } catch (e) { /* hoja nueva */ }
@@ -3100,6 +3391,7 @@ function crearCarpetasDesdePanel() {
 }
 
 function uiAjustes() {
+  _ayudaFuncionPrimeraVez_('ajustes');
   const op = txh('comun.opcional');
   const area = 'style="width:100%;box-sizing:border-box;padding:9px;font-size:15px;border:1px solid #cbd5e1;border-radius:6px"';
   const html = `
@@ -3176,6 +3468,7 @@ function uiAjustes() {
 // ── Lenguas (panel) ──────────────────────────────────────────────────────────
 
 function uiLenguas() {
+  _ayudaFuncionPrimeraVez_('lenguas');
   const op = txh('comun.opcional');
   const html = `
   <style>
@@ -3277,11 +3570,112 @@ function _hojasTecnicas(ss, ocultar) {
 }
 
 function uiAlternarHojasTecnicas() {
+  // Compatibilidad: conserva el punto de entrada antiguo, pero abre el gestor individual.
+  uiGestionHojas();
+}
+
+/** Devuelve el estado de las pestañas sin leer ni modificar sus datos. */
+function hojasVisibilidadListar() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sh = ss.getSheetByName(CONFIG.SHEETS.CONFIG);
-  const ocultar = sh ? !sh.isSheetHidden() : true;
-  _hojasTecnicas(ss, ocultar);
-  return tx(ocultar ? 'panel.hojas.ocultas' : 'panel.hojas.visibles');
+  return ss.getSheets().map(sh => ({ nombre: sh.getName(), oculta: sh.isSheetHidden(),
+    filas: sh.getLastRow(), columnas: sh.getLastColumn() }));
+}
+
+/** Cambia únicamente la visibilidad de una pestaña existente. No altera encabezados ni filas. */
+function hojaCambiarVisibilidad(nombre, mostrar) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(_s(nombre));
+  if (!sh) throw new Error(tx('hojas.error.noExiste'));
+  if (mostrar) {
+    if (sh.isSheetHidden()) sh.showSheet();
+  } else if (!sh.isSheetHidden()) {
+    const visibles = ss.getSheets().filter(x => !x.isSheetHidden()).length;
+    if (visibles <= 1) throw new Error(tx('hojas.error.ultima'));
+    sh.hideSheet();
+  }
+  return hojasVisibilidadListar();
+}
+
+function uiGestionHojas() {
+  _ayudaFuncionPrimeraVez_('hojas');
+  const datos = hojasVisibilidadListar();
+  const filas = datos.map(x => `<div class="fila"><div class="nombre"><b>${_esc(x.nombre)}</b><small>${x.filas} ${txh('hojas.filas')} · ${x.columnas} ${txh('hojas.columnas')}</small></div><span class="estado">${x.oculta ? txh('hojas.oculta') : txh('hojas.visible')}</span><button data-name="${_esc(x.nombre)}" data-show="${x.oculta ? 'true' : 'false'}">${x.oculta ? txh('hojas.mostrar') : txh('hojas.ocultar')}</button></div>`).join('');
+  const html = `<style>
+    body{font:14px Arial,sans-serif;color:#1f2937;padding:14px}.fila{display:flex;gap:10px;align-items:center;border-bottom:1px solid #e5e7eb;padding:9px 0}
+    .nombre{flex:1;min-width:0}.nombre b{display:block;overflow-wrap:anywhere}.nombre small{color:#64748b}.estado{font-size:12px;color:#64748b;min-width:62px}
+    button{border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:7px 10px;cursor:pointer}button:hover{background:#f1f5f9}
+    #msg{margin:10px 0;color:#475569}.nota{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin:4px 0 12px}
+  </style>
+  <div class="nota">${txh('hojas.intro')}</div><div id="lista">${filas}</div><div id="msg" role="status" aria-live="polite"></div>
+  <script>
+    const lista=document.getElementById('lista'), msg=document.getElementById('msg');
+    lista.addEventListener('click', e=>{
+      const b=e.target.closest('button[data-name]'); if(!b) return;
+      b.disabled=true; msg.textContent=${JSON.stringify(tx('comun.guardando'))};
+      google.script.run.withFailureHandler(err=>{b.disabled=false;msg.textContent=err.message||String(err);})
+        .withSuccessHandler(render).hojaCambiarVisibilidad(b.dataset.name,b.dataset.show==='true');
+    });
+    function render(items){
+      lista.innerHTML='';
+      items.forEach(x=>{
+        const row=document.createElement('div');row.className='fila';
+        const name=document.createElement('div');name.className='nombre';
+        const strong=document.createElement('b');strong.textContent=x.nombre;
+        const small=document.createElement('small');small.textContent=x.filas+' '+${JSON.stringify(tx('hojas.filas'))}+' · '+x.columnas+' '+${JSON.stringify(tx('hojas.columnas'))};
+        name.append(strong,small);
+        const state=document.createElement('span');state.className='estado';state.textContent=x.oculta?${JSON.stringify(tx('hojas.oculta'))}:${JSON.stringify(tx('hojas.visible'))};
+        const btn=document.createElement('button');btn.dataset.name=x.nombre;btn.dataset.show=x.oculta?'true':'false';btn.textContent=x.oculta?${JSON.stringify(tx('hojas.mostrar'))}:${JSON.stringify(tx('hojas.ocultar'))};
+        row.append(name,state,btn);lista.append(row);
+      });
+      msg.textContent=${JSON.stringify(tx('hojas.actualizado'))};
+    }
+  </script>`;
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(600).setHeight(680), tx('hojas.titulo'));
+}
+
+/** Diagnóstico de solo lectura: compara las hojas y encabezados con el esquema esperado. */
+function diagnosticoEstructuraDatos() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const faltanHojas = [], faltanColumnas = [], opcionales = [];
+  _esquema().forEach(e => {
+    const sh = ss.getSheetByName(e.hoja);
+    if (!sh) { faltanHojas.push(e.hoja); return; }
+    const actuales = new Set(_encabezados(sh));
+    const tiene = c => actuales.has(_k(c)) || ((e.alias || {})[c] || []).some(a => actuales.has(_k(a)));
+    let faltan = e.cols.filter(c => !tiene(c));
+    if (sh.getLastRow() > 1 && e.optIn) {
+      const opt = faltan.filter(c => e.optIn.includes(c));
+      if (opt.length) opcionales.push({ hoja: e.hoja, columnas: opt });
+      faltan = faltan.filter(c => !e.optIn.includes(c));
+    }
+    if (faltan.length) faltanColumnas.push({ hoja: e.hoja, columnas: faltan });
+  });
+  const soporte = [
+    { hoja: CONFIG.SHEETS.TEXTOS, modo: 'sincronizada por el programa' },
+    { hoja: CONFIG.SHEETS.REPORT, modo: 'se crea al generar listas de trabajo' },
+    { hoja: CONFIG.SHEETS.AUDIT, modo: 'se crea al generar informes de administración' }
+  ].map(x => Object.assign({}, x, { existe: !!ss.getSheetByName(x.hoja) }));
+  const conocidas = new Set(_esquema().map(e => e.hoja).concat(soporte.map(x => x.hoja)));
+  const adicionales = ss.getSheets().filter(sh => !conocidas.has(sh.getName())).map(sh => sh.getName());
+  return { faltanHojas, faltanColumnas, opcionales, soporte, adicionales,
+    correcto: !faltanHojas.length && !faltanColumnas.length };
+}
+
+function uiDiagnosticoEstructura() {
+  _ayudaFuncionPrimeraVez_('diagnostico');
+  const d = diagnosticoEstructuraDatos();
+  const bloque = (titulo, arr, render) => arr.length ? `<h3>${titulo} (${arr.length})</h3><ul>${arr.map(render).join('')}</ul>` : '';
+  const html = `<style>body{font:14px/1.5 Arial,sans-serif;color:#1f2937;padding:16px}h2{margin-top:0}h3{font-size:14px;margin:15px 0 4px}ul{margin:4px 0;padding-left:20px}.ok{padding:12px;border:1px solid #bbdfc5;background:#f4fbf5;border-radius:8px}.nota{padding:11px;border:1px solid #ead7aa;background:#fffaf0;border-radius:8px;margin-top:14px}</style>
+    <h2>${txh('diag.titulo')}</h2>
+    <p>${txh(d.correcto ? 'diag.correcto' : 'diag.hayProblemas')}</p>
+    ${bloque(txh('diag.hojas'),d.faltanHojas,x=>`<li><b>${_esc(x)}</b></li>`)}
+    ${bloque(txh('diag.columnas'),d.faltanColumnas,x=>`<li><b>${_esc(x.hoja)}</b>: ${_esc(x.columnas.join(', '))}</li>`)}
+    ${bloque(txh('diag.opcionales'),d.opcionales,x=>`<li><b>${_esc(x.hoja)}</b>: ${_esc(x.columnas.join(', '))}</li>`)}
+    ${bloque(txh('diag.soporte'),d.soporte.filter(x=>!x.existe),x=>`<li><b>${_esc(x.hoja)}</b>: ${_esc(x.modo)}</li>`)}
+    ${bloque(txh('diag.adicionales'),d.adicionales,x=>`<li>${_esc(x)}</li>`)}
+    ${d.correcto ? `<div class="ok">${txh('diag.sinCambios')}</div>` : `<div class="nota">${txh('diag.avisoReparar')}</div>`}
+  `;
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(620).setHeight(580), tx('diag.titulo'));
 }
 
 function panelEstado() {
@@ -3319,80 +3713,107 @@ function panelEstado() {
 }
 
 function uiPanel() {
-  const b = (fn, k, d) => `<button onclick="abrir('${fn}')">${txh(k)}${d ? '<br><small>' + txh(d) + '</small>' : ''}</button>`;
+  _ayudaFuncionPrimeraVez_('panel');
+  const b = (fn, k, d) => `<button onclick="abrir('${fn}')">${txh(k)}${d ? '<small>' + txh(d) + '</small>' : ''}</button>`;
   const html = `
   <style>
-    body{font-family:sans-serif;color:#1f2937;font-size:14px;margin:0;padding:12px}
-    h3{margin:0 0 4px}small{color:#64748b}
-    .estado{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin:10px 0;line-height:1.6}
-    button{display:block;width:100%;text-align:left;padding:11px 12px;margin:6px 0;border:1px solid #cbd5e1;background:#fff;border-radius:8px;font-size:14px;cursor:pointer}
-    button:hover,button:focus{background:#eef2ff;outline:2px solid #6366f1}
-    .grupo{font-weight:bold;margin-top:14px;color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-    #msg{margin-top:8px}
+    body{font-family:Arial,sans-serif;color:#1f2937;font-size:13px;margin:0;padding:12px;background:#fff}
+    h3{margin:0 0 4px;font-size:17px}small{display:block;color:#64748b;font-weight:normal;margin-top:3px;line-height:1.35}
+    .estado{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin:9px 0;line-height:1.6}
+    button{display:block;width:100%;box-sizing:border-box;text-align:left;padding:9px 10px;margin:5px 0;border:1px solid #d5dde7;background:#fff;border-radius:8px;font-size:13px;cursor:pointer;color:#1f2937}
+    button:hover,button:focus{background:#f3f6fb;outline:2px solid #94a3b8}
+    .principal{border-color:#94a3b8;font-weight:700}
+    details{border:1px solid #e2e8f0;border-radius:9px;margin:9px 0;overflow:hidden}
+    summary{cursor:pointer;padding:10px 11px;font-weight:700;background:#f8fafc}
+    .grupo{padding:4px 8px 8px}.acciones{display:grid;grid-template-columns:1fr;gap:2px}
+    #msg{margin-top:8px;min-height:18px;color:#475569}
+    .pie{margin-top:14px;font-size:11px;color:#94a3b8;text-align:center}
   </style>
   ${_tScript()}
   <h3 id="t">${txh('panel.catalogo')}</h3>
   <div class="estado" id="estado" role="status">${txh('comun.cargando')}</div>
   <div id="falta"></div>
-  ${b('uiEstadoCatalogo', 'panel.comoVa', 'panel.comoVa.d')}
-  <div class="grupo">${txh('panel.grupo.diario')}</div>
-  ${b('uiEditar', 'panel.editar', 'panel.editar.d')}
-  ${b('uiPropuestas', 'panel.propuestas', 'panel.propuestas.d')}
-  ${b('uiMedios', 'panel.medios', 'panel.medios.d')}
-  ${b('uiGenerarReporteAvanzado', 'panel.falta')}
-  ${b('uiEstados', 'panel.estados', 'panel.estados.d')}
-  ${b('uiPublicarCatalogo', 'panel.publicar', 'panel.publicar.d')}
-  <div class="grupo">${txh('panel.grupo.colaborar')}</div>
-  ${b('uiConfigurarPlantillaInteligente', 'panel.hojaAyuda')}
-  ${b('uiMediosIlustrar', 'panel.hojaIlustrar')}
-  ${b('uiImportarDatos', 'panel.traer')}
-  ${b('uiIntercambio', 'panel.comunidades')}
-  ${b('uiAvisos', 'panel.avisos')}
-  ${b('uiVerEnlaceApi', 'panel.direccion')}
-  <div class="grupo">${txh('panel.grupo.configurar')}</div>
-  ${b('uiLenguas', 'panel.lenguas', 'panel.lenguas.d')}
-  ${b('uiEquipo', 'panel.equipo', 'panel.equipo.d')}
-  ${b('uiVoces', 'panel.voces')}
-  ${b('uiFuentes', 'panel.fuentes')}
-  ${b('uiReemplazos', 'panel.atajos', 'panel.atajos.d')}
-  ${b('uiTiposRelacion', 'panel.tiposRel', 'panel.tiposRel.d')}
-  ${b('uiAjustes', 'panel.datos', 'panel.datos.d')}
-  ${b('uiAsistenteInicial', 'panel.primeros')}
-  <div class="grupo">${txh('panel.grupo.mantenimiento')}</div>
-  ${b('uiCoincidencias', 'panel.coincidencias')}
-  ${b('uiRamas', 'panel.ramas')}
-  ${b('servicioInstalacionCarpetas', 'panel.reparar', 'panel.reparar.d')}
-  ${b('uiExportarDatos', 'panel.copia')}
-  ${b('uiLimpiar', 'panel.limpiar', 'panel.limpiar.d')}
-  <div class="grupo"></div>
-  ${b('uiIdiomaMenus', 'panel.idioma', 'panel.idioma.d')}
-  <button onclick="alternar()">${txh('panel.hojasInternas')}</button>
+  <button class="principal" onclick="abrir('uiTutorial')">${txh('menu.tutorial')}<small>${txh('panel.tutorial.d')}</small></button>
+  <button class="principal" onclick="abrir('uiAsistenteInicial')">${txh('panel.primeros')}<small>${txh('panel.primeros.d')}</small></button>
+
+  <details open><summary>${txh('panel.grupo.diario')}</summary><div class="grupo">
+    ${b('uiEditar','panel.editar','panel.editar.d')}
+    ${b('uiPropuestas','panel.propuestas','panel.propuestas.d')}
+    ${b('uiMedios','panel.medios','panel.medios.d')}
+    ${b('uiGenerarReporteAvanzado','panel.falta','panel.falta.d')}
+    ${b('uiGenerarDashboardAdmin','panel.imagenes','panel.imagenes.d')}
+    ${b('uiEstados','panel.estados','panel.estados.d')}
+    ${b('uiEstadoCatalogo','panel.comoVa','panel.comoVa.d')}
+  </div></details>
+
+  <details><summary>${txh('panel.grupo.colaborar')}</summary><div class="grupo">
+    ${b('uiPrepararCompartirComunidad','panel.compartirApp')}
+    ${b('uiConfigurarPlantillaInteligente','panel.hojaAyuda')}
+    ${b('uiMediosIlustrar','panel.hojaIlustrar')}
+    ${b('uiImportarDatos','panel.traer')}
+    ${b('uiIntercambio','panel.comunidades')}
+    ${b('uiRamas','menu.ramas')}
+    ${b('uiAvisos','panel.avisos')}
+    ${b('uiConstancia','menu.constancia')}
+  </div></details>
+
+  <details><summary>${txh('panel.grupo.configurar')}</summary><div class="grupo">
+    ${b('uiLenguas','panel.lenguas','panel.lenguas.d')}
+    ${b('uiEquipo','panel.equipo','panel.equipo.d')}
+    ${b('uiVoces','menu.voces')}
+    ${b('uiFuentes','menu.fuentes')}
+    ${b('uiReemplazos','panel.atajos','panel.atajos.d')}
+    ${b('uiTiposRelacion','menu.tiposRel')}
+    ${b('uiAjustes','panel.datos','panel.datos.d')}
+    ${b('uiIdiomaMenus','panel.idioma','panel.idioma.d')}
+  </div></details>
+
+  <details><summary>${txh('panel.grupo.publicar')}</summary><div class="grupo">
+    ${b('uiPublicarCatalogo','panel.publicar','panel.publicar.d')}
+    ${b('uiVerEnlaceApi','panel.direccion','panel.direccion.d')}
+    ${b('servicioLimpiarCache','panel.reconstruir','panel.reconstruir.d')}
+  </div></details>
+
+  <details><summary>${txh('panel.grupo.mantenimiento')}</summary><div class="grupo">
+    ${b('uiDiagnosticoEstructura','menu.diagnostico')}
+    ${b('uiGestionHojas','menu.hojas')}
+    ${b('uiCoincidencias','panel.coincidencias')}
+    ${b('servicioInstalacionCarpetas','panel.reparar','panel.reparar.d')}
+    ${b('servicioRepararIDs','menu.herr.codigos')}
+    ${b('servicioNormalizacionTexto','menu.herr.aplicarAtajos')}
+    ${b('servicioActivarModoCaptura','menu.herr.modoCaptura')}
+    ${b('uiExportarDatos','panel.copia','panel.copia.d')}
+    ${b('uiLimpiar','panel.limpiar','panel.limpiar.d')}
+  </div></details>
+
   <div id="msg" role="status" aria-live="polite"></div>
-  <p style="margin-top:16px;font-size:11px;color:#94a3b8;text-align:center">${txh('panel.credito', { autor: AUTOR })}</p>
+  <p class="pie">${txh('panel.credito', { autor: AUTOR })}</p>
   <script>
     const $ = id => document.getElementById(id);
-    function abrir(fn){ $('msg').textContent = tt('comun.abriendo'); google.script.run.withFailureHandler(e => $('msg').textContent = tt('comun.error', {m: e.message})).withSuccessHandler(() => { $('msg').textContent = ''; estado(); })[fn](); }
-    function alternar(){ google.script.run.withSuccessHandler(m => $('msg').textContent = m).uiAlternarHojasTecnicas(); }
+    function abrir(fn){
+      $('msg').textContent = tt('comun.abriendo');
+      google.script.run.withFailureHandler(e => $('msg').textContent = tt('comun.error', {m: e.message}))
+        .withSuccessHandler(() => { $('msg').textContent = ''; estado(); })[fn]();
+    }
     function estado(){
       google.script.run.withFailureHandler(e => $('estado').textContent = tt('comun.error', {m: e.message})).withSuccessHandler(s => {
         if (s.plantilla) { $('t').textContent = tt('identidad.plantilla'); $('estado').innerHTML = th('identidad.plantilla.panel'); return; }
         if (!s.configurado) { $('t').textContent = tt('panel.nuevo.titulo'); $('estado').innerHTML = th('panel.nuevo.texto'); return; }
         $('t').textContent = s.titulo;
         const e = s.porEstado;
-        $('estado').innerHTML = th('panel.resumen.cuentas', {lenguas: s.lenguas, palabras: s.palabras, traducciones: s.traducciones}) + '<br>' +
-          th('panel.resumen.estados', {publicadas: e.publicado, revision: e['revisión'], borrador: e.borrador}) +
-          (e.retirado ? th('panel.resumen.retiradas', {n: e.retirado}) : '') + '<br>' +
-          th('panel.resumen.publicado', {fecha: s.publicado || tt('panel.resumen.nunca')}) + '<br>' + th(s.clave ? 'panel.resumen.conClave' : 'panel.resumen.sinClave') +
-          (s.modoCaptura ? '<br>' + th('panel.resumen.captura') : '');
-        $('falta').innerHTML = (s.copiaDe ? '<div class="estado" style="background:#eff6ff;border-color:#bfdbfe">' + th('identidad.panel', {de: s.copiaDe}) + '</div>' : '') +
-          (s.sinDireccion ? '<div class="estado" style="background:#fffbeb;border-color:#fde68a"><b>' + th('panel.sinDireccion.t') + '</b><ol style="margin:4px 0 0 18px;padding:0">' +
-          ['panel.sinDireccion.1', 'panel.sinDireccion.2', 'panel.sinDireccion.3'].map(k => '<li>' + th(k) + '</li>').join('') + '</ol>' +
-          '<button onclick="abrir(\\'uiVerEnlaceApi\\')">' + th('panel.direccion') + '</button></div>' : '');
-        const pr = s.propuestas, av = [];
-        if (pr && pr.pendientes) av.push('<button onclick="abrir(\\'uiPropuestas\\')">📥 ' + th('panel.propuestasPend', {n: pr.pendientes}) + '</button>');
-        if (s.sinCorreo) av.push('<div>✉️ ' + th('panel.sinCorreo') + '</div>');
-        if (s.drive && s.drive.pct >= 70) av.push('<div>💾 ' + th('panel.drive', {pct: s.drive.pct}) + '</div>');
-        if (av.length) $('falta').innerHTML += '<div class="estado" style="background:#f0fdfa;border-color:#99f6e4">' + av.join('') + '</div>';
+        $('estado').innerHTML = th('panel.resumen.cuentas', {lenguas:s.lenguas,palabras:s.palabras,traducciones:s.traducciones}) + '<br>' +
+          th('panel.resumen.estados', {publicadas:e.publicado,revision:e['revisión'],borrador:e.borrador}) +
+          (e.retirado ? th('panel.resumen.retiradas',{n:e.retirado}) : '') + '<br>' +
+          th('panel.resumen.publicado',{fecha:s.publicado || tt('panel.resumen.nunca')}) + '<br>' +
+          th(s.clave ? 'panel.resumen.conClave' : 'panel.resumen.sinClave') + (s.modoCaptura ? '<br>' + th('panel.resumen.captura') : '');
+        const av=[];
+        if (s.copiaDe) av.push('<div>' + th('identidad.panel',{de:s.copiaDe}) + '</div>');
+        if (s.sinDireccion) av.push('<div>' + th('panel.sinDireccion.t') + ' <button onclick="abrir(&quot;uiVerEnlaceApi&quot;)">' + th('panel.direccion') + '</button></div>');
+        const pr=s.propuestas;
+        if (pr && pr.pendientes) av.push('<button onclick="abrir(&quot;uiPropuestas&quot;)">📥 '+th('panel.propuestasPend',{n:pr.pendientes})+'</button>');
+        if (s.sinCorreo) av.push('<div>✉️ '+th('panel.sinCorreo')+'</div>');
+        if (s.drive && s.drive.pct>=70) av.push('<div>💾 '+th('panel.drive',{pct:s.drive.pct})+'</div>');
+        $('falta').innerHTML = av.length ? '<div class="estado">'+av.join('')+'</div>' : '';
       }).panelEstado();
     }
     estado();
@@ -3511,6 +3932,7 @@ function estadosJuegos(ids, usar) {
 }
 
 function uiEstados() {
+  _ayudaFuncionPrimeraVez_('estados');
   const opciones = ESTADOS.map(e => `<option value="${_esc(e.canon)}">${txh('estado.' + e.canon)}</option>`).join('');
   const html = `
   <style>
@@ -3878,6 +4300,7 @@ function exportarFaltantesImagen() {
 }
 
 function uiEstadoCatalogo() {
+  _ayudaFuncionPrimeraVez_('diagnostico');
   const nombresJuegos = JSON.stringify(REQUISITOS_JUEGOS.map(j => [j.id, tx('juego.' + j.id)])).replace(/</g, '\\u003c');
   const html = `
   <style>
@@ -4525,6 +4948,7 @@ function servicioExportarGrafo(formato, alcance) {
 }
 
 function uiIntercambio() {
+  _ayudaFuncionPrimeraVez_('intercambio');
   const html = `
   <style>
     body{font-family:sans-serif;color:#1f2937;font-size:14px;margin:0}.caja{padding:14px}
@@ -4762,6 +5186,7 @@ function equipoQuitar(correo) {
 }
 
 function uiEquipo() {
+  _ayudaFuncionPrimeraVez_('equipo');
   const roles = ROLES_EQUIPO.map(r => `<option value="${r}">${txh('rol.' + r)}</option>`).join('');
   const html = `
   <style>
@@ -4847,6 +5272,8 @@ function uiEquipo() {
 // sentido de un código existente (si cambia el sentido, código nuevo).
 
 const FORMATO_INTERFAZ = 'catalogo-lenguas-interfaz';
+// Filas reservadas de TEXTOS para conservar los créditos y metadatos de cada traducción comunitaria.
+const META_INTERFAZ_FILAS = ['@nombre_es', '@variante', '@formato_fechas', '@traductores', '@avala', '@licencia', '@contacto', '@version'];
 const PROP_IDIOMA_INTERFAZ = 'IDIOMA_INTERFAZ';
 let _dicMemo = null;
 
@@ -4932,7 +5359,17 @@ function _tScript() {
   return `<script>
     const T = ${json};
     const _escT = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const _rell = (s, v, e) => !v ? s : s.replace(/\\{(\\w+)\\}/g, (m, x) => (x in v) ? (e ? _escT(v[x]) : String(v[x] == null ? '' : v[x])) : m);
+    // Sustitución literal, sin regex: evita que los marcadores {nombre} lleguen sin resolver a las ventanas.
+    const _rell = (s, v, e) => {
+      let out = String(s == null ? '' : s);
+      if (!v || typeof v !== 'object') return out;
+      Object.keys(v).forEach(k => {
+        const marca = '{' + k + '}';
+        const valor = e ? _escT(v[k]) : String(v[k] == null ? '' : v[k]);
+        out = out.split(marca).join(valor);
+      });
+      return out;
+    };
     function tt(k, v) { return _rell(T[k] == null ? k : String(T[k]), v, false).replace(/\\*([^*\\n]+)\\*/g, '$1'); }
     function th(k, v) { return _rell(_escT(T[k] == null ? k : String(T[k])), v, true).replace(/\\*([^*\\n]+)\\*/g, '<b>$1</b>').replace(/\\n/g, '<br>'); }
   </script>`;
@@ -4945,7 +5382,8 @@ function _sincronizarTextos(ss) {
   const previa = _leerTextos(ss);
   const codigos = ['es'].concat(previa ? previa.codigos.filter(c => c !== 'es') : []);
   const claves = Object.keys(T_ES);
-  const extra = previa ? Object.keys(previa.filas).filter(k => k !== '_nombre' && !(k in T_ES)) : []; // de otras versiones: se conservan
+  const extraPrevio = previa ? Object.keys(previa.filas).filter(k => k !== '_nombre' && !(k in T_ES)) : []; // otras versiones y metadatos previos
+  const extra = [...new Set([...META_INTERFAZ_FILAS, ...extraPrevio])];
   const fila = (clave, base) => [clave, base].concat(codigos.slice(1).map(c => previa && previa.cols[c] ? (previa.cols[c][clave] || '') : ''));
   const datos = [['clave'].concat(codigos), ['_nombre', 'Español'].concat(codigos.slice(1).map(c => (previa && previa.nombres[c]) || c))]
     .concat(claves.map(k => fila(k, T_ES[k])))
@@ -4965,7 +5403,7 @@ function interfazListar() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   _dicMemo = null;
   let tabla = _leerTextos(ss);
-  if (!tabla) { _sincronizarTextos(ss); tabla = _leerTextos(ss); }
+  if (!tabla || META_INTERFAZ_FILAS.some(k => !tabla.filas[k])) { _sincronizarTextos(ss); tabla = _leerTextos(ss); }
   const total = Object.keys(T_ES).length;
   let mio = '';
   try { mio = _k(PropertiesService.getUserProperties().getProperty(PROP_IDIOMA_INTERFAZ)); } catch (e) {}
@@ -5053,14 +5491,34 @@ function interfazExportar(codigo) {
   const cfg = getAppConfig(ss);
   const textos = {};
   Object.keys(T_ES).forEach(k => { if (tabla.cols[codigo][k]) textos[k] = tabla.cols[codigo][k]; });
+  const meta = clave => (tabla.cols[codigo] && tabla.cols[codigo][clave]) || '';
   const paquete = {
-    formato: FORMATO_INTERFAZ, version: CONFIG.VERSION, creado: new Date().toISOString(),
-    codigo, nombre: tabla.nombres[codigo] || codigo, origen: { titulo: cfg.titulo, idCatalogo: cfg.idCatalogo },
+    formato: FORMATO_INTERFAZ, alcance: 'completo', version: Number(meta('@version')) || 1, creado: new Date().toISOString(),
+    codigo, nombre: tabla.nombres[codigo] || codigo,
+    nombreEs: meta('@nombre_es'), variante: meta('@variante'), locale: meta('@formato_fechas') || 'es-MX',
+    traductores: meta('@traductores'), avala: meta('@avala'), licencia: meta('@licencia') || 'AGPL-3.0',
+    contacto: meta('@contacto'),
+    origen: { titulo: cfg.titulo, idCatalogo: cfg.idCatalogo },
     total: Object.keys(T_ES).length, textos
   };
   const nombre = `Menus_${(tabla.nombres[codigo] || codigo).replace(/[^\p{L}\p{N}]+/gu, '_')}_${Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd')}.json`;
   const archivo = _carpetaExportaciones(ss).createFile(nombre, JSON.stringify(paquete, null, 1), 'application/json');
   return { url: archivo.getUrl(), nombre, n: Object.keys(textos).length, total: paquete.total };
+}
+
+/** Determina el alcance permitido de una propuesta. Las propuestas del visor
+ * nunca pueden escribir las cadenas de administración de la hoja. */
+function _alcanceInterfaz(paquete) {
+  const solicitado = _s(paquete && paquete.alcance).toLowerCase();
+  if (solicitado && !['visor', 'completo'].includes(solicitado)) throw new Error(tx('interfaz.error.archivo'));
+  const alcance = solicitado === 'visor' ? 'visor' : 'completo';
+  const claves = alcance === 'visor' ? Object.keys(T_VISOR) : Object.keys(T_ES);
+  return { alcance, claves, permitidas: new Set(claves) };
+}
+
+/** Variables de sustitución: deben conservarse exactamente al traducir. */
+function _variablesInterfaz(texto) {
+  return [...String(texto || '').matchAll(/\{(\w+)\}/g)].map(x => x[1]).sort().join('|');
 }
 
 /**
@@ -5074,29 +5532,53 @@ function interfazInstalar(texto, reemplazar, aplicar) {
   if (!p || p.formato !== FORMATO_INTERFAZ || !p.textos || typeof p.textos !== 'object') throw new Error(tx('interfaz.error.archivo'));
   const codigo = _codigoInterfaz(p.codigo);
   if (codigo === 'es') throw new Error(tx('interfaz.error.espanol'));
+  const alcanceInfo = _alcanceInterfaz(p);
+  const soloVisor = alcanceInfo.alcance === 'visor';
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const lock = aplicar ? _lock() : null;
   try {
     let tabla = _leerTextos(ss);
-    if (!tabla) { _sincronizarTextos(ss); tabla = _leerTextos(ss); }
+    if (!tabla || META_INTERFAZ_FILAS.some(k => !tabla.filas[k])) { _sincronizarTextos(ss); tabla = _leerTextos(ss); }
     const existe = !!tabla.cols[codigo];
     const actual = existe ? tabla.cols[codigo] : {};
-    const rep = { codigo, nombre: _s(p.nombre).slice(0, 60) || codigo, existe, nuevos: 0, iguales: 0, distintos: 0, reemplazados: 0, desconocidos: 0, faltan: 0 };
+    // Una propuesta creada en el visor solo puede modificar las claves del
+    // inventario T_VISOR. Una exportación administrativa conserva el alcance completo.
+    const clavesAlcance = alcanceInfo.claves;
+    const permitidas = alcanceInfo.permitidas;
+    const rep = { codigo, nombre: _s(p.nombre).slice(0, 60) || codigo, alcance: alcanceInfo.alcance,
+      total: clavesAlcance.length, existe, nuevos: 0, iguales: 0, distintos: 0, reemplazados: 0,
+      desconocidos: 0, variables: 0, faltan: 0 };
     const escribir = {};
     Object.keys(p.textos).forEach(k => {
+      if (!permitidas.has(k)) { rep.desconocidos++; return; }
       const v = _limpiarTraduccion(p.textos[k]);
-      if (!(k in T_ES)) { rep.desconocidos++; return; }
       if (!v) return;
+      // El servidor vuelve a comprobar las variables, aunque el JSON haya
+      // sido editado después de generar la propuesta desde el visor.
+      if (_variablesInterfaz(T_ES[k]) !== _variablesInterfaz(v)) { rep.variables++; return; }
       if (!actual[k]) { rep.nuevos++; escribir[k] = v; }
       else if (actual[k] === v) rep.iguales++;
       else { rep.distintos++; if (reemplazar) { rep.reemplazados++; escribir[k] = v; } }
     });
-    rep.faltan = Object.keys(T_ES).filter(k => !actual[k] && !escribir[k]).length;
+    rep.faltan = clavesAlcance.filter(k => !actual[k] && !escribir[k]).length;
     if (aplicar) {
       if (!existe) { _crearColumnaInterfaz(ss, codigo, rep.nombre); tabla = _leerTextos(ss); }
       const col = tabla.h.indexOf(codigo) + 1;
       const filas = tabla.sh.getRange(1, col, tabla.sh.getLastRow(), 1).getValues();
       Object.keys(escribir).forEach(k => { if (tabla.filas[k]) filas[tabla.filas[k] - 1][0] = escribir[k]; });
+      const camposMeta = [
+        ['@nombre_es', 'nombreEs'], ['@variante', 'variante'], ['@formato_fechas', 'locale'],
+        ['@traductores', 'traductores'], ['@avala', 'avala'], ['@licencia', 'licencia'],
+        ['@contacto', 'contacto'], ['@version', 'version']
+      ];
+      camposMeta.forEach(([fila, propiedad]) => {
+        if (!Object.prototype.hasOwnProperty.call(p, propiedad) || !tabla.filas[fila]) return;
+        // Una propuesta limitada al visor puede completar metadatos vacíos,
+        // pero no sobrescribir los créditos o el aval ya registrados para
+        // una traducción completa del mismo idioma.
+        if (soloVisor && actual[fila]) return;
+        filas[tabla.filas[fila] - 1][0] = _limpiarTraduccion(p[propiedad]);
+      });
       tabla.sh.getRange(1, col, filas.length, 1).setNumberFormat('@').setValues(filas);
       _dicMemo = null;
       if (codigo === _idiomaInterfaz()) { try { _construirMenu(); } catch (e) {} }
@@ -5107,6 +5589,7 @@ function interfazInstalar(texto, reemplazar, aplicar) {
 }
 
 function uiIdiomaMenus() {
+  _ayudaFuncionPrimeraVez_('idioma');
   const html = `
   <style>
     body{font-family:sans-serif;color:#1f2937;font-size:14px;margin:0}.caja{padding:14px}
@@ -5841,6 +6324,7 @@ function ilustracionTraer(id, directo) {
 function uiMediosIlustrar() { uiMedios('ilustrar'); }
 
 function uiMedios(tabInicial) {
+  _ayudaFuncionPrimeraVez_(tabInicial === 'ilustrar' ? 'ilustrar' : 'medios');
   const tab = ['palabra', 'banco', 'lote', 'revisar', 'ilustrar', 'rec'].includes(tabInicial) ? tabInicial : 'palabra';
   const html = `${_CSS_FICHAS}${_tScript()}
   <style>
@@ -6489,6 +6973,7 @@ function editarPublicar() {
 }
 
 function uiEditar() {
+  _ayudaFuncionPrimeraVez_('editar');
   const html = `${_CSS_FICHAS}${_tScript()}
   <style>
     body{margin:0}.caja{padding:10px}
@@ -7093,6 +7578,7 @@ function avisosAjustes(max) {
 }
 
 function uiAvisos() {
+  _ayudaFuncionPrimeraVez_('avisos');
   const html = `${_CSS_FICHAS}${_tScript()}
   <style>.av{border:1px solid #e2e8f0;border-left-width:6px;border-radius:8px;padding:8px;margin:6px 0;background:#fff}
     .av.info{border-left-color:#2563eb}.av.novedad{border-left-color:#16a34a}.av.pausa{border-left-color:#d97706}.av.importante{border-left-color:#dc2626}
@@ -7362,6 +7848,7 @@ function coincidenciaUnir(queda, otras) {
 }
 
 function uiCoincidencias() {
+  _ayudaFuncionPrimeraVez_('duplicados');
   const html = `
   <style>
     body{font-family:sans-serif;color:#1f2937;font-size:14px;margin:0}.caja{padding:14px}
@@ -8038,6 +8525,7 @@ const _CSS_FICHAS = `
   </style>`;
 
 function uiVoces() {
+  _ayudaFuncionPrimeraVez_('voces');
   const html = `${_CSS_FICHAS}${_tScript()}
   <div class="caja">
     <p style="margin-top:0">${txh('voces.intro')}</p>
@@ -8116,6 +8604,7 @@ function uiVoces() {
 }
 
 function uiFuentes() {
+  _ayudaFuncionPrimeraVez_('fuentes');
   const html = `${_CSS_FICHAS}${_tScript()}
   <div class="caja">
     <div class="tabs" role="tablist">
@@ -8784,6 +9273,7 @@ function traerVerLenguas(url) {
 }
 
 function uiLimpiar() {
+  _ayudaFuncionPrimeraVez_('limpiar');
   const tipos = [
     { grupo: 'limpiar.g.comun', items: ['contenido', 'lote', 'fuente', 'lengua'] },
     { grupo: 'limpiar.g.ordenar', items: ['huerfanas', 'categoriasVacias', 'autorizaciones'] },
@@ -9191,6 +9681,7 @@ function ramaDescartar(idHoja) {
 }
 
 function uiRamas() {
+  _ayudaFuncionPrimeraVez_('copias');
   const html = `${_CSS_FICHAS}${_tScript()}
   <div class="caja">
     <div id="vista">${txh('comun.cargando')}</div>
@@ -9530,6 +10021,7 @@ function tipoRelacionGuardar(d) {
 }
 
 function uiTiposRelacion() {
+  _ayudaFuncionPrimeraVez_('relaciones');
   const html = `${_CSS_FICHAS}${_tScript()}
   <style>
     body{margin:0}.caja{padding:12px}
@@ -9925,6 +10417,7 @@ function LS_CONSTANCIA(ss) { try { return PropertiesService.getDocumentPropertie
 function constanciaGuardarFirmas(t) { _requerirAdmin(SpreadsheetApp.getActiveSpreadsheet()); PropertiesService.getDocumentProperties().setProperty('CONSTANCIA_FIRMAS', _s(t).slice(0, 500)); return true; }
 
 function uiConstancia() {
+  _ayudaFuncionPrimeraVez_('constancias');
   const html = `${_CSS_FICHAS}${_tScript()}
   <style>body{margin:0}.caja{padding:12px}#doc{border:1px solid #cbd5e1;border-radius:8px;padding:36px 44px;margin-top:10px;background:#fff;font-family:Georgia,serif;font-size:15px;line-height:1.7}
     #doc h1{text-align:center;font-size:22px;margin:0 0 18px}#doc .firmas{display:flex;gap:40px;justify-content:center;margin-top:60px;flex-wrap:wrap}
@@ -10096,6 +10589,7 @@ function _espacioDrive() {
 }
 
 function uiPropuestas() {
+  _ayudaFuncionPrimeraVez_('propuestas');
   const html = `${_CSS_FICHAS}${_tScript()}
   <style>
     body{margin:0}.caja{padding:10px}
@@ -10575,17 +11069,11 @@ const T_ES = {
   "panel.grupo.colaborar": "Colaborar",
   "panel.grupo.configurar": "Configurar el catálogo",
   "panel.grupo.mantenimiento": "Mantenimiento",
-  "panel.editar": "✏️ Editar palabras",
   "panel.editar.d": "Buscar en cualquier lengua, corregir, agregar o cambiar en bloque",
-  "panel.medios": "🖼️ Imágenes y sonidos",
   "panel.medios.d": "Asignar, revisar y trabajar con quien ilustra",
-  "panel.hojaIlustrar": "🎨 Hoja para quien ilustra",
   "panel.voces": "🎙️ Voces y permisos",
   "panel.fuentes": "📚 Fuentes y corpus",
-  "panel.coincidencias": "🔎 Palabras que se escriben igual",
   "panel.ramas": "🌿 Copias de trabajo",
-  "panel.limpiar": "🧹 Limpiar o recuperar datos",
-  "panel.limpiar.d": "Siempre con vista previa y respaldo",
   "editar.titulo": "✏️ Editar palabras",
   "editar.buscar": "Buscar en cualquier lengua…",
   "editar.lista": "Palabras",
@@ -10642,8 +11130,6 @@ const T_ES = {
   "editar.error.lengua": "Esa lengua no existe en el catálogo. Cierra y vuelve a abrir la ventana.",
   "editar.reparadaSinLengua": "Retirada: se guardó sin lengua por un error de la ventana",
   "editar.reparadas": "Se corrigió un error anterior de esta ventana: {n} texto(s) se habían guardado sin lengua y quedaron retirados. Vuelve a escribir esos cambios en la lengua correcta.",
-  "menu.avisos": "📣 Avisos en el visor",
-  "panel.avisos": "📣 Avisos en el visor",
   "vtab.conexion": "Conexión y claves",
   "vtab.mant": "Mantenimiento",
   "vtab.visor": "Ajustes del visor",
@@ -11025,11 +11511,112 @@ const T_ES = {
   "coinc.error.pocas": "Hacen falta al menos dos palabras.",
   "coinc.error.noEsta": "Una de esas palabras ya no está. Cierra esta ventana y vuelve a abrirla.",
   "panel.sinNombre": "(sin nombre)",
+  "menu.tutorial": "📘 Tutorial y ayuda",
+  "menu.trabajo": "📝 Trabajo con el catálogo",
+  "menu.completar": "🧩 Completar información",
+  "menu.publicacion": "📡 Publicación y visor",
+  "menu.diagnostico": "🩺 Diagnóstico de estructura (solo lectura)",
+  "menu.hojas": "👁️ Administrar visibilidad de hojas",
+  "menu.avisos": "📣 Avisos en el visor",
+  "panel.tutorial.d": "Recorrido básico y explicación de las funciones",
+  "panel.primeros.d": "Configurar o completar los datos iniciales",
+  "panel.grupo.publicar": "Publicación y acceso al visor",
+  "panel.falta.d": "Preparar el trabajo pendiente y después traer los resultados",
+  "panel.imagenes": "🖼️ Informe de cobertura de imágenes",
+  "panel.imagenes.d": "Ver qué palabras todavía necesitan imagen",
+  "panel.compartirApp": "📱 Compartir la aplicación para otra comunidad",
+  "panel.hojaIlustrar": "🎨 Hoja para quien ilustra",
+  "panel.avisos": "📣 Avisos en el visor",
+  "panel.coincidencias": "🔎 Revisar escrituras repetidas",
+  "panel.direccion.d": "Dirección, clave y conexión del visor",
+  "panel.reconstruir": "🔃 Reconstruir la publicación del visor",
+  "panel.reconstruir.d": "Borrar cachés anteriores y volver a publicar",
+  "panel.copia.d": "Crear un archivo XLSX en la carpeta RESPALDOS",
+  "panel.editar": "✏️ Editar palabras",
+  "panel.medios": "🖼️ Imágenes y sonidos",
+  "panel.limpiar": "🧺 Limpiar o recuperar datos",
+  "panel.limpiar.d": "Revisar el alcance, crear respaldo y confirmar antes de borrar",
+  "ayuda.bienvenida.titulo": "Bienvenida al catálogo",
+  "ayuda.bienvenida.texto": "El panel reúne las tareas habituales. Empieza por Primeros pasos si el catálogo aún no está configurado. Puedes abrir Tutorial y ayuda en cualquier momento; las notas de cada función aparecerán la primera vez que la uses.",
+  "ayuda.panel.titulo": "Panel de control",
+  "ayuda.panel.texto": "Aquí tienes accesos agrupados por tarea. El resumen muestra palabras, traducciones, estados y publicación. Los apartados se pueden desplegar sin abrir las hojas internas.",
+  "ayuda.primeros.titulo": "Primeros pasos",
+  "ayuda.primeros.texto": "Define el nombre del catálogo, sus lenguas y categorías iniciales. Después revisa la conexión con el visor y, si usarás AppSheet, configura la aplicación y el equipo. No escribas directamente en las tablas técnicas.",
+  "ayuda.diagnostico.titulo": "Diagnóstico de cobertura y estructura",
+  "ayuda.diagnostico.texto": "Consulta el estado general y, desde Mantenimiento, revisa hojas o encabezados faltantes. El diagnóstico de estructura es de solo lectura: no crea pestañas ni agrega columnas.",
+  "ayuda.hojas.titulo": "Administrar hojas",
+  "ayuda.hojas.texto": "Muestra u oculta cada pestaña por separado. Ocultar una hoja no borra su información ni impide que el programa la lea. No elimines pestañas ni cambies sus encabezados para resolver problemas de visibilidad.",
+  "ayuda.editar.titulo": "Editar palabras",
+  "ayuda.editar.texto": "Registra una idea en PALABRAS y sus formas en TRADUCCIONES, una por lengua. Conserva los identificadores que genera el programa; evita editar las hojas directamente cuando exista una ventana para hacerlo.",
+  "ayuda.propuestas.titulo": "Revisar propuestas",
+  "ayuda.propuestas.texto": "Las contribuciones recibidas desde el visor quedan pendientes. Revisa texto, lengua, contexto, crédito y permisos antes de aceptarlas. Nada debe publicarse automáticamente por el solo hecho de llegar como propuesta.",
+  "ayuda.medios.titulo": "Imágenes y sonidos",
+  "ayuda.medios.texto": "Gestiona los archivos y las propuestas de audio o imagen. Comprueba que correspondan a la palabra y lengua correctas y que el crédito y el consentimiento estén claros antes de aceptarlos.",
+  "ayuda.faltantes.titulo": "Lista de información pendiente",
+  "ayuda.faltantes.texto": "Genera una hoja de trabajo con traducciones o audios faltantes. Puedes compartirla para completar información fuera del catálogo; el resultado no se integra hasta que lo importes y revises.",
+  "ayuda.traerReporte.titulo": "Traer resultados de la lista",
+  "ayuda.traerReporte.texto": "Usa esta opción después de que alguien haya llenado la hoja de trabajo. Revisa qué se va a incorporar y valida lengua, texto y audio antes de aceptar cambios.",
+  "ayuda.imagenes.titulo": "Informe de cobertura de imágenes",
+  "ayuda.imagenes.texto": "Genera un informe de las palabras con y sin imágenes. Es un reporte para detectar faltantes; no modifica por sí mismo las imágenes del catálogo.",
+  "ayuda.estados.titulo": "Revisar y publicar palabras",
+  "ayuda.estados.texto": "Los estados determinan qué información se muestra en el visor. Usa Borrador y En revisión mientras se valida; marca Publicado solo cuando el equipo haya revisado el registro. Retirado no se muestra.",
+  "ayuda.publicar.titulo": "Publicar cambios",
+  "ayuda.publicar.texto": "Genera una nueva versión del contenido público para el visor. Revisa primero los estados: solo el contenido publicable se incluye. La publicación no cambia las palabras ni las traducciones en AppSheet.",
+  "ayuda.compartirApp.titulo": "Compartir la aplicación sin catálogo",
+  "ayuda.compartirApp.texto": "Prepara una copia de la aplicación para que otra comunidad conecte su propio catálogo. Comprueba las instrucciones y no compartas claves, carpetas privadas ni datos personales de otras comunidades.",
+  "ayuda.hojaTraducir.titulo": "Hoja para colaboración lingüística",
+  "ayuda.hojaTraducir.texto": "Crea una hoja separada para que otras personas completen traducciones. Los encabezados de referencia no deben modificarse. Trae después los resultados para revisarlos antes de incorporarlos.",
+  "ayuda.ilustrar.titulo": "Hoja para ilustración",
+  "ayuda.ilustrar.texto": "Prepara una hoja de trabajo para agregar imágenes y créditos. Las imágenes recibidas quedan como propuestas y necesitan revisión antes de mostrarse en el visor.",
+  "ayuda.importar.titulo": "Importar resultados de colaboración",
+  "ayuda.importar.texto": "Selecciona la hoja compartida y las lenguas que deseas traer. Revisa el resumen y los registros detectados; no aceptes cambios dudosos sin confirmar su procedencia.",
+  "ayuda.intercambio.titulo": "Compartir con otras comunidades",
+  "ayuda.intercambio.texto": "Exporta o importa paquetes de catálogo. El contenido que llega desde otra comunidad se somete a revisión; confirma el origen, los créditos y las condiciones de uso antes de publicarlo.",
+  "ayuda.avisos.titulo": "Avisos en el visor",
+  "ayuda.avisos.texto": "Publica mensajes temporales para quienes consultan el catálogo. Comprueba fechas, enlace y texto antes de activar el aviso.",
+  "ayuda.constancias.titulo": "Constancias y autorizaciones",
+  "ayuda.constancias.texto": "Consulta o genera constancias relacionadas con fuentes, voces y permisos. Mantén los datos privados fuera de las vistas públicas y conserva el respaldo documental correspondiente.",
+  "ayuda.conexion.titulo": "Conexión y acceso al visor",
+  "ayuda.conexion.texto": "Aquí se configura la dirección de la aplicación web, el enlace del visor y la clave de acceso. No compartas la clave en documentos o mensajes públicos; verifica la conexión después de guardar.",
+  "ayuda.lenguas.titulo": "Lenguas",
+  "ayuda.lenguas.texto": "Agrega y administra las lenguas del catálogo. Conserva los códigos e identificadores; el nombre mostrado puede cambiar, pero las referencias que usan las demás tablas no deben sustituirse.",
+  "ayuda.equipo.titulo": "Equipo",
+  "ayuda.equipo.texto": "Registra quién administra y quién captura. Mantén actualizados los correos y el estado de participación; AppSheet utiliza esta información para aplicar permisos.",
+  "ayuda.voces.titulo": "Voces y permisos",
+  "ayuda.voces.texto": "Registra a las personas que prestan su voz y las condiciones de uso. El nombre solo debe publicarse cuando existe consentimiento para mostrarlo; los datos de contacto permanecen en el directorio privado.",
+  "ayuda.fuentes.titulo": "Fuentes y corpus",
+  "ayuda.fuentes.texto": "Documenta la procedencia de los textos y los permisos de uso. No confundas autorización para publicar con autorización para adaptar, compartir o utilizar los datos en herramientas de IA.",
+  "ayuda.atajos.titulo": "Atajos de escritura",
+  "ayuda.atajos.texto": "Define equivalencias de teclado para facilitar la escritura de letras. Prueba el cambio antes de aplicarlo en bloque; una regla mal configurada puede modificar muchos registros.",
+  "ayuda.relaciones.titulo": "Tipos de relación",
+  "ayuda.relaciones.texto": "Administra el vocabulario de relaciones entre palabras, por ejemplo variante, parte de o sinónimo. Mantén estables los valores que ya se usan en los registros.",
+  "ayuda.ajustes.titulo": "Datos del catálogo y contacto",
+  "ayuda.ajustes.texto": "Actualiza nombre, descripción, créditos, licencia y datos de contacto. Antes de cambiar direcciones o claves, verifica qué aplicaciones y visores dependen de ellas.",
+  "ayuda.duplicados.titulo": "Escrituras repetidas",
+  "ayuda.duplicados.texto": "Revisa formas iguales que pueden representar sentidos distintos o registros duplicados. No unas palabras solo por compartir escritura; confirma primero que expresen la misma idea.",
+  "ayuda.copias.titulo": "Copias de trabajo",
+  "ayuda.copias.texto": "Crea una copia aislada para probar o revisar cambios. La copia no publica en el visor principal; desde el catálogo original se comparan e integran los cambios seleccionados.",
+  "ayuda.reparar.titulo": "Completar estructura y publicar",
+  "ayuda.reparar.texto": "Esta acción puede crear hojas faltantes y agregar columnas al final. También activa la tarea horaria y vuelve a publicar. Ejecuta antes el diagnóstico y crea un respaldo; si se agregaron columnas, revisa la tabla y regenera la estructura en AppSheet antes de seguir.",
+  "ayuda.codigos.titulo": "Completar identificadores",
+  "ayuda.codigos.texto": "Completa identificadores vacíos en registros que ya contienen información. No cambia identificadores existentes. Haz un respaldo y revisa relaciones antes de realizar una reparación masiva.",
+  "ayuda.reglas.titulo": "Reaplicar reglas de escritura",
+  "ayuda.reglas.texto": "Aplica los atajos guardados a los textos existentes. Revisa primero las reglas activas y sus ejemplos; una regla demasiado amplia puede cambiar muchas palabras.",
+  "ayuda.captura.titulo": "Modo de captura (opcional)",
+  "ayuda.captura.texto": "Este modo puede agregar la columna texto_captura a TRADUCCIONES y cambia el flujo de escritura. Antes de activarlo, crea un respaldo y prepara AppSheet para escribir en esa columna; después regenera y revisa la configuración de la tabla.",
+  "ayuda.reconstruir.titulo": "Reconstruir publicación del visor",
+  "ayuda.reconstruir.texto": "Limpia claves de caché conocidas y fuerza una publicación. Úsalo cuando el visor no refleje cambios ya publicados; no es una acción de reparación de datos ni reemplaza la publicación normal.",
+  "ayuda.respaldo.titulo": "Crear respaldo XLSX",
+  "ayuda.respaldo.texto": "Genera un archivo Excel en la carpeta RESPALDOS del Drive asociado al catálogo. Es una copia de seguridad; no sustituye los respaldos automáticos ni garantiza que las fórmulas y permisos de AppSheet queden restaurados al importar.",
+  "ayuda.limpiar.titulo": "Limpiar o recuperar datos",
+  "ayuda.limpiar.texto": "Elige el alcance, revisa la vista previa y crea el respaldo antes de confirmar. Lee con cuidado la diferencia entre vaciar contenido y preparar una copia en blanco, porque esta última también cambia la identidad del catálogo.",
+  "ayuda.idioma.titulo": "Idioma de los menús",
+  "ayuda.idioma.texto": "Cambia el idioma de las etiquetas administrativas. Esto no cambia los nombres de columnas, los valores de estado, los datos lingüísticos ni el idioma del visor.",
   "menu.titulo": "💠 CATÁLOGO",
   "menu.panel": "⚙️ Panel de control",
-  "menu.comoVa": "📊 ¿Cómo va el catálogo?",
+  "menu.comoVa": "📊 Diagnóstico de cobertura",
   "menu.estados": "📋 Revisar y publicar palabras",
-  "menu.publicar": "📡 Mostrar los cambios en el visor",
+  "menu.publicar": "📡 Publicar cambios en el visor",
   "menu.lenguas": "🗣️ Lenguas",
   "menu.equipo": "👥 Equipo",
   "menu.atajos": "✍️ Atajos de escritura",
@@ -11037,20 +11624,21 @@ const T_ES = {
   "menu.falta": "📝 Lo que falta",
   "menu.falta.lista": "📝 Lista de traducciones y audios que faltan",
   "menu.falta.guardar": "✅ Guardar lo que se llenó en la lista",
-  "menu.falta.imagenes": "📷 Revisar las imágenes",
+  "menu.falta.imagenes": "📷 Informe de cobertura de imágenes",
   "menu.falta.ilustrar": "🎨 Hoja para quien ilustra",
+  "menu.compartir.app": "📱 Compartir app sin catálogo (otra comunidad)",
   "menu.compartir.hoja": "📄 Hoja para que alguien ayude a traducir",
   "menu.compartir.traer": "📥 Traer lo que llenaron en esa hoja",
   "menu.compartir.comunidades": "🌎 Compartir con otras comunidades",
-  "menu.compartir.copia": "💾 Descargar una copia de seguridad",
+  "menu.compartir.copia": "💾 Crear respaldo XLSX en Drive",
   "menu.herr.primeros": "🚀 Primeros pasos (asistente)",
   "menu.herr.datos": "🛠️ Datos del catálogo y contacto",
-  "menu.herr.direccion": "🔗 Visor: conexión y mantenimiento",
-  "menu.herr.reparar": "🧩 Revisar y reparar el catálogo",
+  "menu.herr.direccion": "🔗 Conexión, clave y ajustes del visor",
+  "menu.herr.reparar": "🧩 Completar estructura y publicar",
   "menu.herr.codigos": "🆔 Completar códigos que faltan",
-  "menu.herr.aplicarAtajos": "🔄 Aplicar los atajos a todo lo escrito",
-  "menu.herr.modoCaptura": "🧷 Conservar lo que se escribe (modo captura)",
-  "menu.herr.visor": "🔃 El visor no muestra los cambios",
+  "menu.herr.aplicarAtajos": "🔄 Reaplicar reglas de escritura",
+  "menu.herr.modoCaptura": "🧷 Activar modo de captura (opcional)",
+  "menu.herr.visor": "🔃 Reconstruir la publicación del visor",
   "inicio.mensaje": "👋 Para empezar: menú 💠 CATÁLOGO → 🚀 Primeros pasos",
   "comun.abriendo": "⏳ Abriendo…",
   "comun.guardando": "⏳ Guardando…",
@@ -11059,11 +11647,11 @@ const T_ES = {
   "panel.titulo": "⚙️ Panel del catálogo",
   "panel.catalogo": "Catálogo",
   "panel.grupo.diario": "Trabajo diario",
-  "panel.comoVa": "📊 ¿Cómo va el catálogo?",
+  "panel.comoVa": "📊 Diagnóstico de cobertura",
   "panel.comoVa.d": "Cuántas palabras hay, qué falta y qué juegos ya funcionan",
   "panel.estados": "📋 Revisar y publicar palabras",
   "panel.estados.d": "Elegir qué palabras se ven y cuáles todavía no",
-  "panel.publicar": "📡 Mostrar los cambios en el visor",
+  "panel.publicar": "📡 Publicar cambios en el visor",
   "panel.publicar.d": "Se hace sola cada hora; aquí, al momento",
   "panel.lenguas": "🗣️ Lenguas",
   "panel.lenguas.d": "Agregar una lengua o cambiar su nombre y sus letras",
@@ -11075,16 +11663,16 @@ const T_ES = {
   "panel.hojaAyuda": "📄 Hoja para que alguien ayude a traducir",
   "panel.traer": "📥 Traer lo que llenaron en esa hoja",
   "panel.comunidades": "🌎 Compartir con otras comunidades",
-  "panel.copia": "💾 Descargar una copia de seguridad",
+  "panel.copia": "💾 Crear respaldo XLSX",
   "panel.datos": "🛠️ Datos del catálogo y contacto",
   "panel.datos.d": "Nombre, a quién escribir, créditos",
   "panel.idioma": "🌐 Idioma de los menús",
   "panel.idioma.d": "Ver los menús en otra lengua o traducirlos",
   "panel.direccion": "🔗 Visor: conexión y mantenimiento",
   "panel.primeros": "🚀 Primeros pasos (asistente)",
-  "panel.reparar": "🧩 Revisar y reparar el catálogo",
-  "panel.reparar.d": "Si algo dejó de funcionar. No borra nada.",
-  "panel.hojasInternas": "👁️ Mostrar u ocultar las hojas internas",
+  "panel.reparar": "🧩 Completar estructura y publicar",
+  "panel.reparar.d": "Puede crear hojas o añadir columnas, activa la tarea horaria y publica. Haz respaldo y ejecuta antes el diagnóstico.",
+  "panel.hojasInternas": "👁️ Administrar visibilidad de hojas",
   "panel.nuevo.titulo": "Catálogo nuevo",
   "panel.nuevo.texto": "Para empezar, toca *🚀 Primeros pasos* (abajo). Te hace unas preguntas y prepara todo; no tienes que escribir en las tablas.",
   "panel.resumen.cuentas": "🗣️ {lenguas} lengua(s) · 📚 {palabras} palabra(s) · 📝 {traducciones} traducción(es)",
@@ -11095,8 +11683,8 @@ const T_ES = {
   "panel.resumen.conClave": "🔒 Para consultar se necesita una clave",
   "panel.resumen.sinClave": "🔓 Cualquiera con el enlace puede consultar",
   "panel.resumen.captura": "🧷 Los atajos de escritura funcionan desde la app",
-  "panel.hojas.ocultas": "Listo: las hojas internas quedaron ocultas.",
-  "panel.hojas.visibles": "Las hojas internas están visibles. Es mejor no escribir en ellas: usa este panel.",
+  "panel.hojas.ocultas": "Listo: la visibilidad de las hojas se actualizó.",
+  "panel.hojas.visibles": "Las hojas están visibles. Es mejor no cambiar sus encabezados: usa este panel.",
   "atajos.titulo": "✍️ Atajos de escritura",
   "atajos.intro": "Un atajo cambia solo lo que se escribe. Sirve cuando el teclado no tiene una letra: por ejemplo, escribir *+* para que quede *ɨ*. Se aplica a lo que ya está escrito y a lo que se escriba después.",
   "atajos.buscar": "Cuando se escriba",
@@ -11864,7 +12452,7 @@ const T_ES = {
   "interfaz.ver": "👀 Ver qué cambiaría",
   "interfaz.instalarBoton": "Instalar",
   "interfaz.previa": "{nombre}: {nuevos} texto(s) nuevos, {iguales} iguales, {distintos} distintos a los de aquí ({reemplazados} se cambiarían).",
-  "interfaz.previaExtra": "Le faltan {faltan} texto(s) de esta versión: se verán en el idioma de respaldo. {desconocidos} texto(s) son de otra versión y se ignoran.",
+  "interfaz.previaExtra": "Le faltan {faltan} texto(s) de este alcance: se verán en el idioma de respaldo. {desconocidos} texto(s) no corresponden al alcance o la versión del paquete y se ignoran. {variables} traducción(es) tienen variables incompatibles y se ignoran.",
   "interfaz.instalada": "✅ Traducción instalada: {nombre}.",
   "interfaz.eligeArchivo": "Elige primero el archivo de la traducción.",
   "interfaz.nadaQueTraducir": "Primero agrega una lengua para los menús (arriba).",
@@ -11878,7 +12466,45 @@ const T_ES = {
   "interfaz.parte.hoja": "La hoja de cálculo (menús y ventanas)",
   "interfaz.parte.visor": "El visor web (lo que ve el público)",
   "interfaz.visor.d": "Las traducciones de los textos del visor se publican con el catálogo: al publicar, el visor las ofrece en su botón 🌐. También se pueden compartir con el archivo y cada persona la instala en su celular.",
-  "interfaz.error.espanol": "El español ya viene incluido: no hace falta instalarlo."
+  "interfaz.error.espanol": "El español ya viene incluido: no hace falta instalarlo.",
+  "tutorial.titulo": "📘 Tutorial del catálogo",
+  "tutorial.intro": "Este recorrido explica cómo organizar el trabajo. Puedes volver a abrirlo desde 💠 CATÁLOGO → Tutorial y ayuda. Las notas breves aparecen una sola vez por persona, catálogo y función.",
+  "tutorial.recorrido": "Recorrido básico",
+  "tutorial.paso1": "Prepara el catálogo en Primeros pasos. Define el nombre, las lenguas y las categorías iniciales; termina de configurar la conexión cuando tengas la dirección de la aplicación web.",
+  "tutorial.paso2": "Organiza la captura. Agrega palabras y traducciones, configura las lenguas y las fuentes y usa AppSheet solo si necesitas captura desde teléfonos.",
+  "tutorial.paso3": "Revisa lo que llega. Atiende propuestas, imágenes, sonidos y listas de información pendiente. Importar no equivale a publicar: revisa cada resultado.",
+  "tutorial.paso4": "Controla los estados. Usa Borrador o En revisión mientras se valida la información. Publica únicamente los registros que el equipo ha autorizado.",
+  "tutorial.paso5": "Actualiza el visor. Publica los cambios después de revisar estados, imágenes, consentimientos y permisos. Comprueba el resultado desde la dirección pública.",
+  "tutorial.paso6": "Cuida el catálogo. Haz respaldos, revisa el diagnóstico de estructura y utiliza la limpieza solo con vista previa. Las operaciones que añaden columnas requieren atención en AppSheet.",
+  "tutorial.referencia": "Guía breve por función",
+  "tutorial.compatibilidad": "Regla de compatibilidad: no renombres, borres, reordenes ni cambies el tipo de las columnas existentes. No edites las claves, referencias, estados ni encabezados desde la hoja. La ayuda y las preferencias se guardan fuera de las tablas del catálogo.",
+  "tutorial.g.inicio": "Inicio y orientación",
+  "tutorial.g.trabajo": "Trabajo y revisión",
+  "tutorial.g.colaborar": "Colaboración",
+  "tutorial.g.publicar": "Publicación y acceso",
+  "tutorial.g.configurar": "Configuración",
+  "tutorial.g.mantener": "Mantenimiento y cuidado",
+  "hojas.titulo": "Administrar visibilidad de hojas",
+  "hojas.intro": "Muestra u oculta pestañas una por una. Esto solo cambia su visibilidad; no cambia sus datos ni sus encabezados. Las hojas técnicas pueden ser necesarias para el catálogo, aunque estén ocultas.",
+  "hojas.filas": "filas",
+  "hojas.columnas": "columnas",
+  "hojas.visible": "Visible",
+  "hojas.oculta": "Oculta",
+  "hojas.mostrar": "Mostrar",
+  "hojas.ocultar": "Ocultar",
+  "hojas.actualizado": "Visibilidad actualizada.",
+  "hojas.error.noExiste": "La pestaña indicada ya no existe. Actualiza la ventana e inténtalo de nuevo.",
+  "hojas.error.ultima": "No se puede ocultar la última pestaña visible del archivo.",
+  "diag.titulo": "Diagnóstico de estructura (solo lectura)",
+  "diag.correcto": "No se detectaron hojas ni columnas obligatorias faltantes en el esquema actual.",
+  "diag.hayProblemas": "Se detectaron elementos que conviene revisar. Este diagnóstico no ha modificado el archivo.",
+  "diag.hojas": "Hojas del esquema ausentes",
+  "diag.columnas": "Columnas obligatorias ausentes",
+  "diag.opcionales": "Columnas opcionales no activadas",
+  "diag.soporte": "Hojas auxiliares",
+  "diag.adicionales": "Otras pestañas no clasificadas",
+  "diag.sinCambios": "No se realizó ningún cambio. La pestaña de diagnóstico no modifica hojas, columnas, valores ni permisos.",
+  "diag.avisoReparar": "La reparación puede agregar hojas y columnas, activar una tarea automática y volver a publicar. Crea un respaldo y revisa el impacto en AppSheet antes de ejecutarla. Las columnas opcionales del modo de captura no se activan aquí.",
 };
 
 /**
@@ -11907,9 +12533,15 @@ const T_VISOR = {
   "visor.act.aviso.c2": "usas una ventana privada o de incógnito (al cerrarla se borra todo);",
   "visor.act.aviso.c3": "abres el visor en otro navegador, otro teléfono u otra computadora (ahí no estarán);",
   "visor.act.aviso.c4": "en algunos teléfonos, sobre todo iPhone, pasan varias semanas sin abrir el visor.",
+  "visor.act.aviso.instalar": "Si instalas el visor como app (botón ⬇️ arriba), ya no se borran por dejar de usarlo.",
   "visor.act.aviso.recup": "*Para recuperarlas:* toca *📂 Abrir archivo*, elige ese archivo y tus actividades vuelven a aparecer. Sirve también en otro equipo o para compartirlas con otra maestra o maestro.",
   "visor.act.aviso.resp": "*Te recomendamos guardar un respaldo:* toca *💾 Guardar en archivo*. Se descarga un archivo pequeño a tu teléfono o computadora; guárdalo en una carpeta que ubiques, o mándatelo por correo o WhatsApp.",
   "visor.act.aviso.t": "Tus actividades se guardan solo en este navegador",
+  "visor.act.avisoApp.c1": "se borran los datos de la app o del navegador, o se usa una app de limpieza;",
+  "visor.act.avisoApp.c2": "desinstalas la app;",
+  "visor.act.avisoApp.c3": "cambias de teléfono o computadora (ahí no estarán);",
+  "visor.act.avisoApp.ios": "en iPhone y iPad, la app instalada y Safari guardan por separado: lo que hagas en uno no aparece en el otro.",
+  "visor.act.avisoApp.t": "Tus actividades se guardan solo en este aparato",
   "visor.act.basta": "Basta",
   "visor.act.basta.d": "Una letra, varias categorías: ¿cuántas palabras conoces?",
   "visor.act.bastaImp": "Basta en papel",
@@ -11953,7 +12585,7 @@ const T_VISOR = {
   "visor.act.inicialImp.d": "Encierra o escribe la primera letra de cada palabra.",
   "visor.act.irCatalogo": "Ir a ese catálogo",
   "visor.act.lista": "Tus actividades",
-  "visor.act.lleno": "El navegador no tiene más espacio para guardar. Guarda un respaldo en archivo y borra actividades que ya no uses.",
+  "visor.act.lleno": "El aparato no tiene más espacio para guardar. Guarda un respaldo en archivo y borra actividades que ya no uses.",
   "visor.act.loteria": "Lotería",
   "visor.act.loteria.d": "En pantalla, a distancia, impresa o descargada para jugar sin internet.",
   "visor.act.loteriaImp": "Lotería para imprimir",
@@ -12144,6 +12776,7 @@ const T_VISOR = {
   "visor.correo": "Correo",
   "visor.creditos": "Créditos y agradecimientos",
   "visor.cuatroNumeros": "Cuatro números",
+  "visor.cx.buscar": "Buscar catálogo por nombre o lengua",
   "visor.cx.cancelar": "Seguir en el catálogo actual",
   "visor.cx.clave": "Clave (opcional)",
   "visor.cx.clave.d": "Este dispositivo recuerda la clave de cada catálogo por separado.",
@@ -12158,8 +12791,10 @@ const T_VISOR = {
   "visor.cx.pegar.error": "No se pudo leer lo copiado: mantén presionado el recuadro y elige Pegar.",
   "visor.cx.predeterminado": "Volver al catálogo de este visor",
   "visor.cx.recientes": "Catálogos que ya abriste aquí",
+  "visor.cx.sinNombre": "Catálogo sin nombre todavía",
   "visor.cx.sub": "Conecta un catálogo",
   "visor.cx.titulo": "Conectar un catálogo",
+  "visor.cx.ultimaVez": "abierto el {fecha}",
   "visor.dia": "Palabra del día · {lengua}",
   "visor.dic.casi": "¡Casi! Se escribe:",
   "visor.dic.d": "Escucha y escribe. Puedes usar los atajos de teclado de la lengua. No importan mayúsculas ni acentos; vale cualquiera de las formas registradas.",
@@ -12189,7 +12824,7 @@ const T_VISOR = {
   "visor.galeria": "{n} imágenes",
   "visor.galeria.desliza": "desliza para ver más",
   "visor.general": "General",
-  "visor.glosario": "Glosario",
+  "visor.glosario": "Taniuk",
   "visor.gob.comunidades": "Comunidades",
   "visor.gob.consulta": "Se consulta con: {x}",
   "visor.guardar": "Guardar",
@@ -12234,6 +12869,7 @@ const T_VISOR = {
   "visor.imp.ajustes.d": "Se recuerdan en este dispositivo para la próxima vez.",
   "visor.imp.bloqueada": "El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio.",
   "visor.imp.boton": "Imprimir o guardar PDF",
+  "visor.imp.cerrarVista": "Cerrar",
   "visor.imp.codigo": "Hoja {c}",
   "visor.imp.creditos": "Incluir créditos del visor en el pie",
   "visor.imp.editables": "Las pistas con borde azul se pueden escribir aquí antes de imprimir.",
@@ -12261,6 +12897,8 @@ const T_VISOR = {
   "visor.imp.tinta.color": "Color",
   "visor.imp.vertical": "Imprime en *Carta*, *vertical*, escala 100 %.",
   "visor.imp.verticalCorto": "vertical, escala 100 %",
+  "visor.imp.vista": "Vista para imprimir",
+  "visor.imp.vistaApp": "Revisa las hojas y usa el botón 🖨️ de la vista para imprimir o guardar en PDF.",
   "visor.imp2.armaSilabas": "Arma con sílabas",
   "visor.imp2.armaSilabas.d": "Cuatro palabras por hoja: las sílabas aparecen desordenadas para recortar y pegar.",
   "visor.imp2.armaSilabas.idea1": "Formar palabras nuevas con las sílabas sobrantes.",
@@ -12454,11 +13092,84 @@ const T_VISOR = {
   "visor.interfaz.error.archivo": "Ese archivo no es una traducción de los menús del catálogo.",
   "visor.interfaz.error.espacio": "No hay espacio en este dispositivo para guardar la traducción.",
   "visor.interfaz.error.vacio": "Ese archivo no trae textos para este visor.",
+  "visor.interfaz.error.variables": "El archivo contiene {n} traducciones con variables distintas; ninguna se pudo instalar.",
+  "visor.interfaz.github.actualizar": "Actualizar",
+  "visor.interfaz.github.cargando": "Consultando los idiomas publicados…",
+  "visor.interfaz.github.descargando": "Descargando e instalando…",
+  "visor.interfaz.github.error": "No fue posible consultar GitHub. Revisa la conexión o instala una traducción desde un archivo.",
+  "visor.interfaz.github.instalado": "Ya está instalada",
+  "visor.interfaz.github.instalar": "Instalar",
+  "visor.interfaz.github.intro": "Instala en este dispositivo una traducción que ya fue revisada y publicada para la comunidad.",
+  "visor.interfaz.github.titulo": "Idiomas publicados en GitHub",
+  "visor.interfaz.github.vacio": "Todavía no hay idiomas publicados. Puedes crear una plantilla, traducirla y enviar tu propuesta para revisión.",
+  "visor.interfaz.github.version": "Versión {v} · {n}% traducido",
   "visor.interfaz.instalada": "Traducción instalada: {nombre}",
   "visor.interfaz.instalar": "Instalar una traducción",
   "visor.interfaz.instalar.d": "Si alguien te compartió el archivo de una traducción de los menús (.json), ábrelo aquí. Se guarda solo en este dispositivo.",
   "visor.interfaz.instalarBoton": "Instalar y usar",
   "visor.interfaz.intro": "Elige en qué idioma ves los menús y botones. Es distinto de la lengua de las palabras. Lo que no esté traducido se ve en español.",
+  "visor.interfaz.local.abrirCsv": "Abrir traducción CSV",
+  "visor.interfaz.local.anterior": "Anterior",
+  "visor.interfaz.local.avance": "{n} de {total} textos · {pct}% traducido",
+  "visor.interfaz.local.buscar": "Buscar textos",
+  "visor.interfaz.local.buscar.ph": "Texto original, traducción o sección",
+  "visor.interfaz.local.clavesDesconocidas": "Se ignoraron {n} textos que pertenecen a otra versión del visor.",
+  "visor.interfaz.local.compartirNota": "Para compartirla con toda la comunidad, descarga el JSON y entrégalo a quien administra el catálogo. En «Idioma de los menús» podrá revisar e instalar la traducción en la hoja TEXTOS antes de publicarla.",
+  "visor.interfaz.local.confirmarDescartar": "¿Descartar el borrador de traducción de la interfaz? Exporta el CSV antes si quieres conservarlo.",
+  "visor.interfaz.local.confirmarNuevaPlantilla": "Ya tienes un borrador con traducciones. ¿Quieres empezar otra plantilla? Descarga el CSV actualizado antes si quieres conservarlo.",
+  "visor.interfaz.local.confirmarReemplazo": "Ya tienes un borrador con traducciones. ¿Quieres reemplazarlo con el archivo nuevo? Si no, cancela y descarga el CSV actualizado para conservarlo.",
+  "visor.interfaz.local.csvListo": "CSV actualizado descargado.",
+  "visor.interfaz.local.datos": "Datos de la traducción",
+  "visor.interfaz.local.descargarPlantilla": "Descargar plantilla CSV",
+  "visor.interfaz.local.descartar": "Descartar borrador",
+  "visor.interfaz.local.editarPrueba": "Volver a la traducción",
+  "visor.interfaz.local.enviarPropuesta": "📨 Enviar propuesta para revisión",
+  "visor.interfaz.local.error.codigo": "Escribe un código válido (por ejemplo hch, nah o en). El español ya viene incluido.",
+  "visor.interfaz.local.error.columnas": "La plantilla necesita las columnas texto_original, traduccion, donde_aparece y notas.",
+  "visor.interfaz.local.error.espacio": "No se pudo guardar el borrador en este dispositivo. Exporta el CSV para no perder tu trabajo.",
+  "visor.interfaz.local.error.lectura": "No se pudo leer el archivo CSV.",
+  "visor.interfaz.local.error.nombre": "Escribe el nombre de la lengua.",
+  "visor.interfaz.local.error.repo": "No está configurada la dirección del repositorio para enviar propuestas. Puedes descargar el JSON y entregarlo a la persona administradora del catálogo.",
+  "visor.interfaz.local.error.sinPlantilla": "Primero descarga una plantilla o abre un archivo CSV.",
+  "visor.interfaz.local.error.variables": "Hay {n} traducciones con variables distintas. Corrígelas antes de probar o instalar.",
+  "visor.interfaz.local.exportarCsv": "Descargar CSV actualizado",
+  "visor.interfaz.local.exportarJson": "Descargar JSON para compartir",
+  "visor.interfaz.local.importada": "Traducción cargada. Revisa los datos y el porcentaje antes de probarla.",
+  "visor.interfaz.local.instalar": "Instalar y usar en este dispositivo",
+  "visor.interfaz.local.intro": "Descarga una plantilla, complétala en tu lengua, pruébala en este visor y comparte un paquete para que el equipo lo revise. Esto traduce menús y botones; no cambia las lenguas ni las palabras del catálogo.",
+  "visor.interfaz.local.issue.cuerpo": "Hola. Comparto una propuesta de traducción de la interfaz del visor Taniuk a {nombre} ({codigo}), versión {version}, con {avance}% de avance.\n\nTraducción: {traductores}\nRevisión o aval: {avala}\nArchivo: {archivo}\n\nAdjunto el paquete JSON descargado. La propuesta requiere revisión antes de incorporarse a la hoja TEXTOS y publicarse para todas las personas.",
+  "visor.interfaz.local.issue.titulo": "Propuesta de traducción de interfaz: {nombre} v{version}",
+  "visor.interfaz.local.jsonListo": "Paquete JSON descargado. Puedes compartirlo con el equipo del catálogo.",
+  "visor.interfaz.local.meta": "Datos de la traducción",
+  "visor.interfaz.local.meta.avala": "Comunidad, autoridad o institución que revisó o avala la traducción",
+  "visor.interfaz.local.meta.codigo": "Código de lengua (por ejemplo: hch, nah, en)",
+  "visor.interfaz.local.meta.contacto": "Contacto opcional",
+  "visor.interfaz.local.meta.licencia": "Licencia de la traducción",
+  "visor.interfaz.local.meta.locale": "Formato regional (por ejemplo: es-MX o en-US)",
+  "visor.interfaz.local.meta.nombre": "Nombre de la lengua, escrito en esa lengua",
+  "visor.interfaz.local.meta.nombreEs": "Nombre de la lengua en español",
+  "visor.interfaz.local.meta.traductores": "Quién tradujo",
+  "visor.interfaz.local.meta.variante": "Variante o región",
+  "visor.interfaz.local.meta.version": "Versión de esta traducción",
+  "visor.interfaz.local.nota.clave": "La columna «clave» identifica cada texto del visor. No la traduzcas ni la modifiques.",
+  "visor.interfaz.local.nota.variables": "Conserva estas variables exactamente: {x}",
+  "visor.interfaz.local.nueva": "Plantilla vacía (lengua nueva)",
+  "visor.interfaz.local.original": "Texto original",
+  "visor.interfaz.local.pagina": "Página {n} de {total} · {filas} textos",
+  "visor.interfaz.local.partir": "Partir de una traducción instalada o publicada",
+  "visor.interfaz.local.plantillaLista": "Plantilla CSV preparada. Puedes completarla sin conexión y abrirla aquí cuando termines.",
+  "visor.interfaz.local.probar": "Probar en el visor",
+  "visor.interfaz.local.propuestaLista": "Se descargó {archivo}. Adjunta ese JSON en la solicitud de GitHub que se abrió.",
+  "visor.interfaz.local.pruebaActiva": "Prueba temporal de {nombre}. No se ha instalado ni publicado.",
+  "visor.interfaz.local.pruebaTerminada": "Se restauró el idioma que tenías seleccionado.",
+  "visor.interfaz.local.revisarVariables": "Revisar variables entre llaves",
+  "visor.interfaz.local.siguiente": "Siguiente",
+  "visor.interfaz.local.sinPropuesta": "Descarga una plantilla o abre un CSV para comenzar. El trabajo en curso se conserva en este dispositivo.",
+  "visor.interfaz.local.terminarPrueba": "Terminar prueba",
+  "visor.interfaz.local.titulo": "Traducir la interfaz con la comunidad",
+  "visor.interfaz.local.traduccion": "Traducción",
+  "visor.interfaz.local.traduccionDe": "Traducción de: {x}",
+  "visor.interfaz.local.variablesPendientes": "Variables por revisar: {n}",
   "visor.interfaz.previa": "*{nombre}*: {n} de {total} textos traducidos.",
   "visor.interfaz.quitar": "Quitar",
   "visor.interfaz.titulo": "Idioma de los menús",
@@ -12663,7 +13374,7 @@ const T_VISOR = {
   "visor.off.fallos": "{n} no se pudieron guardar; vuelve a intentarlo con mejor señal.",
   "visor.off.faltanImg": "Sin conexión: {n} imagen(es) no se verán. Usa 📥 Llevar sin conexión cuando tengas internet.",
   "visor.off.listo": "Listo: {i} imagen(es) y {a} audio(s) guardados en este dispositivo.",
-  "visor.off.nota": "Necesita internet ahora. Se guarda solo en este dispositivo y puede borrarse si se limpian los datos del navegador.",
+  "visor.off.nota": "Necesita internet ahora. Se guarda solo en este aparato y puede borrarse si se borran los datos del navegador o de la app.",
   "visor.off.sinRed": "Ahora no hay conexión. Conéctate y vuelve a intentar.",
   "visor.off.titulo": "Llevar sin conexión",
   "visor.opcion": "Opción",
@@ -12728,7 +13439,7 @@ const T_VISOR = {
   "visor.prog.nuevo": "Nuevo perfil",
   "visor.prog.partidas7": "partidas esta semana",
   "visor.prog.perfil": "Perfil",
-  "visor.prog.privado": "Se guarda solo en este aparato y nunca se envía. Compartir es siempre decisión tuya.",
+  "visor.prog.privado": "Se guarda solo en este aparato y nunca se envía. Compartir es siempre decisión tuya. Si cambias de teléfono, usa «Guardar copia de mi progreso» antes.",
   "visor.prog.quitarPerfil": "Quitar perfil",
   "visor.prog.quitarPerfil.c": "¿Quitar el perfil {perfil} y todo su progreso en este aparato?",
   "visor.prog.recuperar": "Recuperar una copia",

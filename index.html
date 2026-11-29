@@ -487,7 +487,7 @@
    predeterminado de este visor, pero desde 🔌 se puede abrir otro y volver. */
 const API_URL   = "";
 const API_TOKEN = "";
-const VERSION_VISOR = '1.3.1';
+const VERSION_VISOR = '1.3.3';
 /* Textos de la interfaz en español (base de todas las traducciones). Se generan con el catálogo: no editar a mano. */
 const V_ES = {
 "visor.a11y": "Accesibilidad",
@@ -1818,12 +1818,23 @@ const I18n = {
             const respuesta = await fetch(IDIOMAS_GITHUB_BASE + 'lista.json', { cache: 'no-store' });
             if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
             const manifiesto = await respuesta.json();
-            const lista = Array.isArray(manifiesto.idiomas) ? manifiesto.idiomas : [];
-            this.publicados = lista.filter(x =>
-                x && /^[a-z]{2,8}(-[a-z0-9]{1,8})?$/i.test(String(x.codigo || '')) &&
-                /^[a-zA-Z0-9._-]+\\.json$/i.test(String(x.archivo || '')) &&
-                String(x.codigo).toLowerCase() !== 'es'
-            );
+            if (!manifiesto || (manifiesto.formato && manifiesto.formato !== 'catalogo-lenguas-interfaz-lista') ||
+                !Array.isArray(manifiesto.idiomas)) throw new Error('Índice de idiomas no válido.');
+            const vistos = new Set();
+            this.publicados = manifiesto.idiomas.filter(x => {
+                if (!x || !/^[a-z]{2,8}(-[a-z0-9]{1,8})?$/i.test(String(x.codigo || '')) ||
+                    !/^[a-zA-Z0-9._-]+\.json$/i.test(String(x.archivo || '')) ||
+                    String(x.codigo).toLowerCase() === 'es') return false;
+                const codigo = String(x.codigo).toLowerCase();
+                if (vistos.has(codigo)) return false;
+                vistos.add(codigo);
+                return true;
+            }).map(x => Object.assign({}, x, {
+                codigo: String(x.codigo).toLowerCase(),
+                nombre: String(x.nombre || x.codigo).slice(0, 100),
+                version: Math.max(1, parseInt(x.version, 10) || 1),
+                avance: Math.max(0, Math.min(100, Number(x.avance) || 0))
+            })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
             if (!this.publicados.length) {
                 root.innerHTML = `<p class="nota">${_ih('visor.interfaz.github.vacio')}</p>`;
                 return;
@@ -1853,7 +1864,7 @@ const I18n = {
     },
     async instalarPublicado(codigo, boton) {
         const item = this.publicados.find(x => x.codigo === codigo);
-        if (!item || !/^[a-zA-Z0-9._-]+\\.json$/i.test(String(item.archivo || ''))) return;
+        if (!item || !/^[a-zA-Z0-9._-]+\.json$/i.test(String(item.archivo || ''))) return;
         if (boton) { boton.disabled = true; boton.textContent = _i('visor.interfaz.github.descargando'); }
         try {
             const respuesta = await fetch(IDIOMAS_GITHUB_BASE + encodeURIComponent(item.archivo), { cache: 'no-store' });
@@ -1862,11 +1873,17 @@ const I18n = {
             if (String(paquete.codigo || '').toLowerCase() !== String(codigo).toLowerCase()) {
                 throw new Error('El código del paquete no coincide con el índice.');
             }
-            this.instalar(JSON.stringify(paquete), true);
+            if (paquete.formato !== FORMATO_INTERFAZ) throw new Error(_i('visor.interfaz.error.archivo'));
+            const versionPaquete = Math.max(1, parseInt(paquete.version, 10) || 1);
+            if (versionPaquete !== Math.max(1, parseInt(item.version, 10) || 1)) {
+                throw new Error('La versión del paquete no coincide con la que declara el índice de GitHub.');
+            }
+            const resultado = this.instalar(JSON.stringify(paquete), true);
             UI.cerrarModal();
             UI.refrescar();
             Datos.cabecera();
-            UI.toast(_i('visor.interfaz.instalada', {nombre:paquete.nombre || codigo}));
+            UI.toast(_i('visor.interfaz.instalada', {nombre:paquete.nombre || codigo}) +
+                (resultado.raros ? ` · ${resultado.raros} texto(s) con variables incompatibles se omitieron.` : ''), 6000);
         } catch (e) {
             if (boton) { boton.disabled = false; boton.textContent = _i('visor.interfaz.github.instalar'); }
             UI.toast(_i('visor.interfaz.github.error') + ' ' + String(e.message || e), 5500);
@@ -1889,7 +1906,9 @@ const I18n = {
             if (variables(V_ES[k]) !== variables(valor)) { raros.push(k); return; }
             textos[k] = valor;
         });
-        const rep = { codigo, nombre: String(p.nombre || codigo).slice(0, 80), n: Object.keys(textos).length, total: this.total(), raros: raros.length };
+        const alcance = String(p.alcance || 'completo').toLowerCase();
+        if (!['visor', 'completo'].includes(alcance)) throw new Error(_i('visor.interfaz.error.archivo'));
+        const rep = { codigo, nombre: String(p.nombre || codigo).slice(0, 80), n: Object.keys(textos).length, total: this.total(), raros: raros.length, alcance };
         if (!rep.n) throw new Error(raros.length ? _i('visor.interfaz.error.variables', { n: raros.length }) : _i('visor.interfaz.error.vacio'));
         if (aplicar) {
             const paquete = {
@@ -2026,9 +2045,15 @@ const Interfaz = {
             const clave = indices.clave != null ? String(f[indices.clave] || '').trim() : '';
             const k = clave || original;
             if (k in V_ES) { importados[k] = t; return; }
-            if (indices.clave == null) {
+            // Si la columna clave existe pero llega vacía (p. ej. CSV reexportado
+            // desde una hoja de cálculo), recuperar por el texto original español.
+            // En plantillas sin clave también se conserva la compatibilidad anterior.
+            if (!clave) {
                 const coinciden = Object.keys(V_ES).filter(key => String(V_ES[key]) === original);
-                if (coinciden.length) { coinciden.forEach(key => { importados[key] = t; }); return; }
+                // Solo se recupera por texto cuando la correspondencia es única.
+                // Si dos claves comparten la misma frase española, no se adivina:
+                // queda señalada como desconocida para evitar traducir ambas por error.
+                if (coinciden.length === 1) { importados[coinciden[0]] = t; return; }
             }
             desconocidos.add(original);
         });
@@ -2054,16 +2079,16 @@ const Interfaz = {
     filasCsv(p = this.propuesta) {
         if (!p) return [];
         const meta = [
-            ['@codigo', p.meta.codigo, 'Datos de la traducción', 'Código de lengua ISO 639 o BCP-47 (ej. hch, nah, en)'],
-            ['@nombre', p.meta.nombre, 'Datos de la traducción', 'Nombre de la lengua escrito en esa lengua'],
-            ['@nombre_es', p.meta.nombreEs, 'Datos de la traducción', 'Nombre de la lengua en español'],
-            ['@variante', p.meta.variante, 'Datos de la traducción', 'Variante o región, si corresponde'],
-            ['@formato_fechas', p.meta.locale, 'Datos de la traducción', 'Formato regional, por ejemplo es-MX o en-US'],
-            ['@traductores', p.meta.traductores, 'Datos de la traducción', 'Quién tradujo'],
-            ['@avala', p.meta.avala, 'Datos de la traducción', 'Comunidad, autoridad o institución que revisó y avala'],
-            ['@licencia', p.meta.licencia, 'Datos de la traducción', 'Licencia de la traducción'],
-            ['@contacto', p.meta.contacto, 'Datos de la traducción', 'Contacto opcional'],
-            ['@version', p.meta.version, 'Datos de la traducción', 'Versión de esta traducción (1, 2, 3…)']
+            ['@codigo', p.meta.codigo, 'Datos de la traducción', 'Código de lengua ISO 639 o BCP-47 (ej. hch, nah, en)', ''],
+            ['@nombre', p.meta.nombre, 'Datos de la traducción', 'Nombre de la lengua escrito en esa lengua', ''],
+            ['@nombre_es', p.meta.nombreEs, 'Datos de la traducción', 'Nombre de la lengua en español', ''],
+            ['@variante', p.meta.variante, 'Datos de la traducción', 'Variante o región, si corresponde', ''],
+            ['@formato_fechas', p.meta.locale, 'Datos de la traducción', 'Formato regional, por ejemplo es-MX o en-US', ''],
+            ['@traductores', p.meta.traductores, 'Datos de la traducción', 'Quién tradujo', ''],
+            ['@avala', p.meta.avala, 'Datos de la traducción', 'Comunidad, autoridad o institución que revisó y avala', ''],
+            ['@licencia', p.meta.licencia, 'Datos de la traducción', 'Licencia de la traducción', ''],
+            ['@contacto', p.meta.contacto, 'Datos de la traducción', 'Contacto opcional', ''],
+            ['@version', p.meta.version, 'Datos de la traducción', 'Versión de esta traducción (1, 2, 3…)', '']
         ];
         const cuerpo = Object.keys(V_ES).sort().map(k => {
             const vars = (String(V_ES[k]).match(/\{\w+\}/g) || []);

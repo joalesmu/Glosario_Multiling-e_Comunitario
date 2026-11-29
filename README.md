@@ -4,7 +4,7 @@
 
 Las palabras, audios e imágenes se capturan y revisan en Google Sheets (y, si se quiere, en AppSheet), y se muestran en un **visor web** de un solo archivo. El visor funciona en el teléfono, sin instalar nada y también sin internet, e incluye búsqueda, juegos, actividades para aprender y materiales para imprimir.
 
-> Visor diseñado y desarrollado por **Alejandro Estrada** · © 2025 · Código abierto (AGPL-3.0) · Versión **1.1** ([cambios](CHANGELOG.md))
+> Visor diseñado y desarrollado por **Alejandro Estrada** · © 2025 · Código abierto (AGPL-3.0) · Versión **1.3.4** ([cambios](CHANGELOG.md))
 
 ---
 
@@ -50,7 +50,8 @@ El visor solo lee lo que la hoja publica: una copia preparada de lo que está **
 
 | Hoja | Para qué |
 |---|---|
-| IDIOMAS | Lenguas del catálogo, con su alfabeto, sus códigos y sus atajos |
+| IDIOMAS | Lenguas del contenido del catálogo, con su alfabeto, sus códigos y sus atajos |
+| TEXTOS | Traducciones de la interfaz de administración y los menús, con una columna por lengua |
 | CATEGORIAS · TRADUCCIONES_CATS | Categorías y sus nombres en cada lengua |
 | PALABRAS | Cada idea o concepto, con su categoría, su imagen principal y su estado |
 | TRADUCCIONES | Cómo se dice cada palabra en cada lengua: texto, audio, sílabas, variante, fuente y descripción |
@@ -79,12 +80,16 @@ El visor solo lee lo que la hoja publica: una copia preparada de lo que está **
 - ✅ **Configurar:** lenguas, equipo, voces y permisos, fuentes, atajos de escritura, tipos de relación y datos del catálogo.
 - ✅ **Mantenimiento:** palabras que se escriben igual, copias de trabajo, reparar la estructura, copia de seguridad, limpiar y recuperar.
 - ✅ **Exportar a grafo:** N-Triples (OntoLex-Lemon y SKOS), CSV para Neo4j y Apache AGE, y GraphML.
-- ✅ **Menús en varios idiomas**, con traducciones que se pueden instalar.
+- ✅ **Interfaz en varios idiomas:** descarga una plantilla CSV, traduce los menús y botones sin conexión, prueba la propuesta, consulta el porcentaje de avance e instala el idioma en el dispositivo. El paquete JSON es compatible con la hoja `TEXTOS`, donde el equipo puede revisarlo e incorporarlo al catálogo.
 - ✅ **Descripciones en la lengua:** una descripción de cada palabra, escrita en su propia lengua por la comunidad.
 - ✅ **📥 Propuestas:** revisar lo que proponen docentes y hablantes desde el visor, con sus créditos.
 - ✅ **Galerías:** varias imágenes por palabra, con una principal y un límite por palabra que decide el equipo.
 
 ### En el visor
+
+- **Traducir la interfaz:** desde 🌐 Idioma de los menús se descarga una plantilla CSV con las cadenas del visor, se puede partir de una traducción ya instalada o publicada, completar el archivo sin conexión, abrirlo, revisar el porcentaje y las variables, probarlo temporalmente e instalarlo en el dispositivo.
+- **Compartir una propuesta:** el paquete JSON conserva el formato `catalogo-lenguas-interfaz`. Quien administra el catálogo puede abrir **🗣️ Idioma de los menús → Instalar una traducción**, revisar el resultado e incorporarlo a `TEXTOS`; los créditos y metadatos comunitarios también se conservan. Después de publicar, el idioma estará disponible para las demás personas.
+- Esta traducción corresponde a los menús, botones y mensajes del visor. No modifica las lenguas ni el vocabulario del catálogo.
 
 - ✅ **Explorar:** búsqueda en todas las lenguas, fichas con audio, sílabas, fuente, crédito de la imagen y palabras relacionadas.
 - ✅ **Aprender:** repaso, escucha, ¿en qué lengua?, arma la palabra y dictado.
@@ -128,11 +133,12 @@ Para preparar la app de AppSheet, consulta [docs/APPSHEET.md](docs/APPSHEET.md).
 
 ## Actualizar el programa
 
-1. Pega el `Codigo.gs` nuevo en Apps Script y guarda.
-2. **Implementar → Gestionar implementaciones → ✏️ → Versión: Nueva → Implementar.**
-   ⚠️ **No crees una «Nueva implementación»**: cambiaría la dirección y el visor dejaría de encontrar el catálogo.
-3. Ejecuta **🔧 Mantenimiento → 🧩 Revisar y reparar el catálogo** para crear las hojas o columnas nuevas.
-4. Reemplaza `index.html` en tu alojamiento (y, desde la 1.2, también `manifest.webmanifest`, `sw.js` e `iconos/`).
+1. Crea una copia de seguridad de la hoja y de `Codigo.gs`.
+2. Sustituye `Codigo.gs` por la versión nueva en Extensiones → Apps Script y guarda.
+3. Recarga la hoja. Abre **💠 CATÁLOGO → Tutorial y ayuda** y revisa primero **Mantenimiento → Diagnóstico de estructura**.
+4. Si usas una implementación web del mismo proyecto, actualiza la versión de la implementación existente solo cuando hayas terminado las pruebas; no crees otra implementación, pues cambiaría la dirección.
+
+Esta actualización no cambia el visor (`index.html`), el manifiesto ni el service worker. Tampoco necesita regenerar AppSheet, porque no añade ni modifica columnas. El diagnóstico no cambia la hoja. No ejecutes «Completar estructura y publicar» salvo que el diagnóstico muestre un problema que requiera reparación.
 
 Si necesitas hacer cambios grandes sin que el público vea el catálogo a medias, usa **mantenimiento**:
 - **Congelar:** el público sigue viendo la versión anterior mientras el equipo trabaja.
@@ -157,12 +163,12 @@ Si necesitas hacer cambios grandes sin que el público vea el catálogo a medias
 | Síntoma | Causa probable | Solución |
 |---|---|---|
 | «La dirección no respondió como un catálogo» | La dirección es de una implementación vieja o archivada | Copia la dirección de la implementación **activa** en *Gestionar implementaciones* y pégala en **Conexión y claves** |
-| Los cambios no aparecen en el visor | No se ha publicado, o el navegador conserva la versión anterior | **📡 Mostrar los cambios en el visor**; si sigue igual, **🔃 El visor no muestra los cambios** |
+| Los cambios no aparecen en el visor | No se ha publicado, o el navegador conserva la versión anterior | **📡 Publicar cambios en el visor**; si sigue igual, **🔃 Reconstruir la publicación del visor** |
 | El visor pide una clave | El catálogo tiene clave | Usa el enlace que genera **Conexión y claves**, que ya la incluye |
 | Al importar, aparece una lengua duplicada | La lengua tiene otro código internacional en el archivo de origen | Revisa el **código internacional** (ISO 639-3) en **🗣️ Lenguas** antes de importar |
-| Algo dejó de funcionar después de actualizar | Faltan hojas o columnas nuevas | **🧩 Revisar y reparar el catálogo**; si usas AppSheet, *Regenerate structure* |
+| Algo dejó de funcionar después de actualizar | Puede faltar una hoja o una columna | Ejecuta primero **Mantenimiento → Diagnóstico de estructura** y crea un respaldo. Usa **Completar estructura y publicar** solo si hace falta; si agrega columnas, revisa y regenera la tabla afectada en AppSheet. |
 
-¿Vas a modificar el programa? Lee el [manual técnico](docs/MANUAL_TECNICO.md). El manual de uso paso a paso está en preparación.
+¿Vas a modificar el programa? Lee el [manual técnico](docs/MANUAL_TECNICO.md). El [tutorial y la guía de funciones](docs/MEJORAS_INTERFAZ_Y_TUTORIALES.md) describen el recorrido de uso y las precauciones de mantenimiento.
 
 ---
 
@@ -173,6 +179,7 @@ Si necesitas hacer cambios grandes sin que el público vea el catálogo a medias
 | `index.html` | El visor, listo para publicar (GitHub Pages lo sirve desde aquí). |
 | `manifest.webmanifest`, `sw.js`, `iconos/` | Para instalar el visor como app y abrirlo sin internet. Al publicar una versión nueva del visor, cambia `VERSION` en `sw.js`. |
 | `Codigo.gs` | El programa del catálogo: se pega en Apps Script de la hoja. |
+| `docs/MEJORAS_INTERFAZ_Y_TUTORIALES.md` | Cambios del menú, tutorial contextual y garantías de compatibilidad. |
 | `docs/REPLICAR.md` | Crear el catálogo de tu comunidad, paso a paso. |
 | `docs/APPSHEET.md` | Guía para preparar la app de captura y su plantilla. |
 | `docs/MANUAL_TECNICO.md` | Cómo está hecho el programa y cómo modificarlo. |
@@ -204,3 +211,28 @@ En pocas palabras, puedes usarlo, copiarlo, adaptarlo e instalarlo para tu comun
 Los **contenidos de cada catálogo** (palabras, audios, imágenes, descripciones) pertenecen a sus comunidades y se rigen por la licencia que cada catálogo elija. La licencia del programa no se aplica a ellos.
 
 Las versiones anteriores a la 1.1 (octubre de 2026) se publicaron bajo la licencia MIT.
+
+
+## Traducción comunitaria del visor · 1.3.2 (conserva compatibilidad)
+
+El selector **Idioma de los menús** permite ahora consultar los idiomas que ya se publicaron en GitHub, instalarlos o actualizarlos en este dispositivo, y seguir trabajando sin conexión después de instalarlos.
+
+También permite descargar una plantilla CSV para comenzar una traducción o partir de un idioma instalado. La plantilla mantiene las columnas de Vírgula (`texto_original`, `traduccion`, `donde_aparece`, `notas`) y añade `clave`, que conserva el identificador técnico de cada texto. Traduce `traduccion`; no modifiques `clave`. Puedes importar el CSV, revisar el avance, probar la propuesta sin instalarla, instalarla localmente y preparar el paquete JSON para solicitar su revisión.
+
+Los paquetes publicados se registran en `idiomas/lista.json` y se alojan en `idiomas/`. La lista de esta versión está vacía hasta que haya traducciones revisadas. Para publicar nuevas lenguas, consulta `idiomas/LEEME.md`.
+
+**Compatibilidad administrativa:** las nuevas cadenas del selector y del flujo de traducción se añadieron a `T_VISOR` en `Codigo.gs`. Al actualizar Apps Script, ejecuta **Mantenimiento → Revisar y reparar el catálogo** para sincronizar la hoja `TEXTOS` sin borrar traducciones existentes. La lengua de los menús sigue siendo distinta de las lenguas de palabras y traducciones del catálogo.
+
+
+### Validación de propuestas comunitarias · 1.3.2
+
+Las propuestas del visor se identifican con `alcance: visor`. Al importarlas desde la hoja, Apps Script limita las escrituras al inventario de textos del visor y vuelve a comprobar las variables entre llaves. Las plantillas antiguas de cuatro columnas siguen siendo aceptadas; si una hoja de cálculo deja vacía la quinta columna `clave`, el importador recupera la relación mediante el texto original en español solo cuando la frase identifica una única clave. Si la frase se repite, la deja señalada en lugar de asignarla a varias entradas. Apps Script vuelve a validar las variables y una propuesta `alcance: visor` no puede sobrescribir cadenas administrativas ni metadatos de créditos y aval que ya estén registrados.
+
+
+## Compartir una app para otra comunidad · 1.3.3
+
+Desde **💠 CATÁLOGO → 🤝 Colaborar → 📱 Compartir app sin catálogo** se puede crear una hoja plantilla vacía a partir de un catálogo existente. El proceso conserva la estructura y, si se elige, las lenguas y atajos; elimina los datos, los contactos, el equipo, las claves, las carpetas y la conexión al AppSheet original. Si se conservan atajos, solo conserva los generales; descarta reglas vinculadas a correos personales.
+
+La app de AppSheet se copia por separado. Quien administra debe copiar la app, cambiar las fuentes de todas sus tablas para que apunten a la hoja plantilla vacía, verificar que ninguna tabla siga conectada al catálogo real y compartir esa copia con permiso **View definition**. La comunidad receptora usa **Shared with me → More → Copy** y activa la copia de datos; AppSheet genera entonces una hoja propia vinculada a su app.
+
+La opción de acceso por enlace se aplica únicamente a la hoja plantilla ya saneada y como lectora. No comparte el catálogo original ni concede por sí sola permiso para copiar la definición de AppSheet.

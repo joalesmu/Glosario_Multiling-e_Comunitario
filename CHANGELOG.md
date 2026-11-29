@@ -1,4 +1,70 @@
+## Corrección hotfix 1 — 29 de noviembre de 2026
+
+- Corregida la expresión regular de sustitución de parámetros en `_tScript()`. Al estar dentro de una plantilla JavaScript, las barras invertidas del patrón anterior se interpretaban antes de generar el HTML.
+- Esto provocaba que los diálogos mostraran marcadores literales como `{palabra}`, `{archivo}`, `{n}` y `{m}`. En el formulario de limpieza también ocultaba el mensaje de error real.
+- La corrección restaura la interpolación en todos los diálogos que comparten `_tScript()`, incluido limpieza, errores, tutoriales y ventanas de configuración.
+- No se cambian tablas, columnas, datos, identificadores, permisos, vistas de AppSheet ni el contrato del visor/API.
+
+# 1.3.4 — Interfaz, tutorial y mantenimiento seguro
+
+- Menú reorganizado por flujo de trabajo.
+- Panel administrativo con secciones desplegables y accesos completos.
+- En copias nuevas, «Primeros pasos» permanece como primera opción del menú.
+- Tutorial general paso a paso y notas contextuales de primera visita por persona y catálogo.
+- Diagnóstico de estructura de solo lectura.
+- Gestor individual de visibilidad de pestañas, sin modificar datos.
+- Etiquetas más precisas para publicación, respaldo e informes.
+- Sin cambios en columnas, claves, referencias, enums, endpoints, JSON del visor o configuración de AppSheet.
+
+## 1.3.3 — Preparación segura de plantillas para compartir AppSheet
+
+- Se añade **Colaborar → Compartir app sin catálogo** para generar una hoja plantilla independiente desde un catálogo configurado.
+- La nueva hoja conserva la estructura, encabezados, validaciones y formato, pero elimina datos léxicos, registros personales, equipo, historial, avisos, credenciales, URLs, carpetas y el código de AppSheet del catálogo original.
+- Se pueden conservar los nombres y códigos de las lenguas y los atajos de escritura; las carpetas y referencias de audio/vídeo se eliminan siempre.
+- El acceso a la hoja vacía por enlace se puede activar como lector; si la organización lo impide, la hoja permanece privada y el mensaje lo indica.
+- Se documenta el flujo correcto de copia de AppSheet: crear primero una copia de la app, conectarla a la hoja plantilla vacía, comprobar que no apunte al catálogo real y compartirla con permiso **View definition**. La comunidad receptora copia la app con **Copy data** para que AppSheet cree su propia hoja.
+- La creación de la plantilla no modifica el catálogo original y, si el saneamiento falla, la copia parcial se envía a la papelera.
+- `VERSION_ESTRUCTURA` permanece en 1.3 porque no cambian las columnas del catálogo.
+
+## 1.3.2 — Integridad del flujo de traducción comunitaria
+
+- La importación administrativa restringe los paquetes `alcance: visor` al inventario `T_VISOR`; una propuesta del visor ya no puede sobrescribir cadenas administrativas de `TEXTOS`.
+- Apps Script vuelve a comprobar las variables entre llaves antes de guardar cualquier propuesta importada. Los textos incompatibles se omiten y se reportan en la vista previa.
+- Las propuestas `alcance: visor` pueden completar metadatos vacíos, pero no sobrescriben créditos, aval, licencia ni otros metadatos ya registrados para ese idioma.
+- El importador CSV recupera la clave mediante el texto español cuando la quinta columna `clave` está presente pero vacía, como puede ocurrir al reexportar el archivo desde Excel o Sheets; si la frase corresponde a varias claves, no adivina y la señala como desconocida.
+- Las filas de metadatos del CSV mantienen las cinco columnas, incluida la columna técnica `clave` vacía.
+- El índice de GitHub queda versionado como `catalogo-lenguas-interfaz-lista`; el visor elimina duplicados y comprueba formato, código y versión de cada paquete antes de instalarlo.
+- Se amplían las pruebas de compatibilidad con CSV de cinco columnas, columna `clave` vacía y plantillas anteriores de cuatro columnas.
+
+## 1.3.1 — Traducción comunitaria desde GitHub
+
+- El selector de idioma de menús consulta `idiomas/lista.json` en el repositorio oficial y permite instalar o actualizar paquetes locales.
+- Se muestra avance de traducción y versión publicada; si no hay red, las traducciones instaladas siguen disponibles.
+- La plantilla CSV muestra ahora la frase original en español y conserva el identificador interno en una quinta columna `clave`, manteniendo las cuatro columnas de Vírgula.
+- Se mantiene compatibilidad de importación con plantillas Taniuk anteriores de cuatro columnas.
+- Las nuevas cadenas de interfaz se añaden a `T_VISOR` para su sincronización con la hoja `TEXTOS`.
+
 # Cambios
+
+## 1.3 — noviembre de 2026
+
+### Al actualizar desde la 1.2
+1. Reemplaza `Codigo.gs`, guarda y publica una **nueva versión de la implementación existente**.
+2. En la hoja, ejecuta **🔧 Mantenimiento → 🧩 Revisar y reparar el catálogo** para sincronizar las nuevas claves de la hoja `TEXTOS`. No se agrega ni se elimina ninguna hoja del catálogo.
+3. Reemplaza `index.html` y `sw.js` en el alojamiento del visor. El nuevo service worker retira las cachés anteriores `visor-*` y `taniuk-*`.
+
+### Visor
+- **Traducción comunitaria de la interfaz:** desde 🌐 Idioma de los menús se puede descargar una plantilla CSV con las cadenas del visor, partir de una traducción instalada o publicada, abrir un CSV trabajado fuera de línea, completar metadatos, buscar textos, consultar el avance y revisar variables.
+- **Prueba temporal:** permite ver la propuesta en el visor sin instalarla ni cambiar el idioma elegido. Al terminar, se restaura el idioma anterior.
+- **Instalación local:** el paquete se instala en el dispositivo con el formato existente `catalogo-lenguas-interfaz`; los borradores CSV se conservan localmente.
+- **Compartir para revisión:** el botón «Enviar propuesta» descarga el JSON compatible y abre una solicitud en el repositorio para adjuntarlo; también se puede entregar directamente a quien administra el catálogo. El equipo revisa la propuesta y decide si la incorpora a `TEXTOS` y la publica. El paquete indica `alcance: visor` para que el informe de importación no cuente como pendientes las cadenas administrativas que no forman parte de esta plantilla.
+- Las nuevas plantillas mantienen las columnas `texto_original`, `traduccion`, `donde_aparece` y `notas`, y los metadatos comunitarios de Vírgula.
+- Se valida que las variables entre llaves coincidan antes de probar o instalar. Los textos que aún no se traducen conservan el idioma de respaldo.
+- Se mantiene la separación entre el idioma de la interfaz y las lenguas del vocabulario.
+- La hoja `TEXTOS` incorpora filas reservadas para conservar nombre en español, variante, formato regional, traductores, aval, licencia, contacto y versión de cada traducción.
+
+---
+
 
 Cada versión indica qué cambió para quien usa el catálogo y qué debe hacer quien lo actualiza.
 Números de versión: `CONFIG.VERSION` en `Codigo.gs`, `VERSION_VISOR` en el visor y `VERSION_ESTRUCTURA` (hojas y columnas).
@@ -92,3 +158,9 @@ Hojas nuevas: `TIPOS_RELACION`, `PROPUESTAS`, `IMAGENES`. Columnas nuevas: `TRAD
 ## 1.0 — 2025
 
 Primera versión: hoja del catálogo trabajada con AppSheet y un visor web con búsqueda y juegos. Publicada bajo licencia MIT.
+
+## 1.3.4 Hotfix 2
+
+- Corrige la sustitución de marcadores de texto en los diálogos administrativos mediante reemplazo literal por clave.
+- No cambia el núcleo de limpieza ni el esquema de datos.
+- Documenta el procedimiento seguro para preparar una plantilla reutilizable.
