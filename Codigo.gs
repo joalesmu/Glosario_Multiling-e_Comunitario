@@ -5403,7 +5403,12 @@ function interfazListar() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   _dicMemo = null;
   let tabla = _leerTextos(ss);
-  if (!tabla || META_INTERFAZ_FILAS.some(k => !tabla.filas[k])) { _sincronizarTextos(ss); tabla = _leerTextos(ss); }
+  // Si esta versión añade textos del visor, incorporarlos a TEXTOS sin perder traducciones existentes.
+  const faltanClavesVisor = tabla && Object.keys(T_VISOR).some(k => !tabla.filas[k]);
+  if (!tabla || META_INTERFAZ_FILAS.some(k => !tabla.filas[k]) || faltanClavesVisor) {
+    _sincronizarTextos(ss);
+    tabla = _leerTextos(ss);
+  }
   const total = Object.keys(T_ES).length;
   let mio = '';
   try { mio = _k(PropertiesService.getUserProperties().getProperty(PROP_IDIOMA_INTERFAZ)); } catch (e) {}
@@ -12802,6 +12807,11 @@ const T_VISOR = {
   "visor.dic.exacto": "¡Exacto!",
   "visor.dic.img": "Mostrar la imagen como pista",
   "visor.dic.seEscribe": "Se escribe:",
+  "visor.ecosistema.appsheet": "Copiar la app de captura (AppSheet)",
+  "visor.ecosistema.aria": "Herramientas relacionadas",
+  "visor.ecosistema.lab": "Abrir Taniuk Lab",
+  "visor.ecosistema.titulo": "Herramientas del ecosistema",
+  "visor.ecosistema.virgula": "Registrar voces con Vírgula",
   "visor.editar": "Editar",
   "visor.elegirCategorias": "Elegir categorías (opcional)",
   "visor.empezar": "Empezar",

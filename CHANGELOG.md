@@ -1,3 +1,11 @@
+## Visor 1.3.4 — accesos al ecosistema Taniuk
+
+- Se incorpora un acceso directo para copiar la aplicación de captura desde AppSheet.
+- Se habilita el enlace a Taniuk Lab y se conserva el acceso a Vírgula.
+- Los tres enlaces se agrupan en una sección accesible y adaptable a pantallas pequeñas, ubicada al final del visor.
+- Las etiquetas y el nombre accesible de la sección forman parte de los textos traducibles del visor.
+- Se actualiza la versión visible del visor y la caché del service worker a 1.3.4.
+
 ## Corrección hotfix 1 — 29 de noviembre de 2026
 
 - Corregida la expresión regular de sustitución de parámetros en `_tScript()`. Al estar dentro de una plantilla JavaScript, las barras invertidas del patrón anterior se interpretaban antes de generar el HTML.
