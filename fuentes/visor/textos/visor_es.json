@@ -1211,5 +1211,10 @@
   "visor.interfaz.github.instalado": "Ya está instalada",
   "visor.interfaz.github.version": "Versión {v} · {n}% traducido",
   "visor.interfaz.local.nota.clave": "La columna «clave» identifica cada texto del visor. No la traduzcas ni la modifiques.",
-  "visor.interfaz.github.descargando": "Descargando e instalando…"
+  "visor.interfaz.github.descargando": "Descargando e instalando…",
+  "visor.ecosistema.aria": "Herramientas relacionadas",
+  "visor.ecosistema.titulo": "Herramientas del ecosistema",
+  "visor.ecosistema.appsheet": "Copiar la app de captura (AppSheet)",
+  "visor.ecosistema.lab": "Abrir Taniuk Lab",
+  "visor.ecosistema.virgula": "Registrar voces con Vírgula"
 }
