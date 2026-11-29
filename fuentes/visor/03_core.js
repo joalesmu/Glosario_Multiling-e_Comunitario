@@ -10,7 +10,7 @@
    predeterminado de este visor, pero desde 🔌 se puede abrir otro y volver. */
 const API_URL   = "";
 const API_TOKEN = "";
-const VERSION_VISOR = '1.3.2';
+const VERSION_VISOR = '1.3.4';
 /* Textos de la interfaz en español (base de todas las traducciones). Se generan con el catálogo: no editar a mano. */
 const V_ES = /*V_ES*/{};
 

@@ -353,10 +353,12 @@
         /* Identidad, avisos y mantenimiento */
         .brand-fila { display:flex; align-items:center; gap:10px; }
         .brand-fila .logo { width:44px; height:44px; object-fit:contain; border-radius:11px; }
-        .herramientas-ecosistema { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; padding:12px 14px; margin:14px auto 0; max-width:1180px; border-top:1px solid var(--border); color:var(--text-sub); font-size:.88rem; }
-        .herramientas-ecosistema a { color:var(--primary); font-weight:700; text-decoration:none; }
-        .herramientas-ecosistema a:hover { text-decoration:underline; }
-        .herramientas-ecosistema .proximamente { color:var(--text-sub); }
+        .herramientas-ecosistema { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 10px; padding:14px 14px 16px; margin:14px auto 0; max-width:1180px; border-top:1px solid var(--border); color:var(--text-sub); font-size:.88rem; }
+        .herramientas-ecosistema-titulo { flex:1 0 100%; text-align:center; font-weight:800; color:var(--text-main); }
+        .herramientas-ecosistema a { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:40px; box-sizing:border-box; padding:7px 12px; border:1px solid var(--border); border-radius:999px; background:var(--bg-card); color:var(--primary); font-weight:700; text-decoration:none; text-align:center; }
+        .herramientas-ecosistema a:hover { text-decoration:underline; border-color:var(--primary); }
+        .herramientas-ecosistema a:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+        @media(max-width:520px) { .herramientas-ecosistema { padding-left:10px; padding-right:10px; gap:8px; } .herramientas-ecosistema a { flex:1 1 100%; } }
         .logo { height:clamp(36px,8vw,52px); width:auto; max-width:120px; object-fit:contain; border-radius:8px; }
         .avisos { max-width:1100px; margin:8px auto 0; padding:0 12px; display:flex; flex-direction:column; gap:6px; }
         .franja { display:flex; align-items:center; gap:10px; background:var(--bg-card); border:1px solid var(--border); border-left:6px solid var(--primary); border-radius:10px; padding:8px 10px; font-size:0.95em; }
