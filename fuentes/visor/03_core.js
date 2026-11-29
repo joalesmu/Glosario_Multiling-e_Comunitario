@@ -10,7 +10,7 @@
    predeterminado de este visor, pero desde 🔌 se puede abrir otro y volver. */
 const API_URL   = "";
 const API_TOKEN = "";
-const VERSION_VISOR = '1.2';
+const VERSION_VISOR = '1.3.2';
 /* Textos de la interfaz en español (base de todas las traducciones). Se generan con el catálogo: no editar a mano. */
 const V_ES = /*V_ES*/{};
 
@@ -67,9 +67,11 @@ function placeholder(letra) {
    Lo que falte se ve en el idioma de respaldo. Nunca se interpreta HTML de una traducción.
    ============================================= */
 const FORMATO_INTERFAZ = 'catalogo-lenguas-interfaz';
+// Índice y paquetes oficiales de idiomas del visor en el repositorio de Taniuk.
+const IDIOMAS_GITHUB_BASE = 'https://raw.githubusercontent.com/joalesmu/Glosario_Multiling-e_Comunitario/main/idiomas/';
 const I18n = {
-    codigo: '', activo: 'es', dic: null, instaladas: {}, delCatalogo: {}, predeterminada: '',
-    init() { this.instaladas = LS.get('interfaz_instaladas', {}) || {}; this.codigo = LS.get('interfaz_lengua', '') || ''; this.armar(); },
+    codigo: '', activo: 'es', dic: null, instaladas: {}, delCatalogo: {}, predeterminada: '', temporal: null, publicados: [],
+    init() { this.instaladas = LS.get('interfaz_instaladas', {}) || {}; this.codigo = LS.get('interfaz_lengua', '') || ''; this.temporal = null; this.armar(); },
     textosDe(c) {
         if (!c || c === 'es') return null;
         const a = (this.delCatalogo[c] || {}).textos || {}, b = (this.instaladas[c] || {}).textos || {};
@@ -91,10 +93,19 @@ const I18n = {
         const quiero = this.codigo || this.predeterminada || 'es';
         const d = Object.assign({}, V_ES);
         // Quien eligió español lo ve todo en español; si eligió otra lengua, lo que falte sale en la del catálogo y luego en español
-        (quiero === 'es' ? [] : [this.predeterminada, quiero]).forEach(c => { const t = this.textosDe(c); if (t) Object.keys(V_ES).forEach(k => { if (t[k]) d[k] = String(t[k]); }); });
+        // En la prueba, lo que falte cae al idioma predeterminado del catálogo y luego al español,
+        // no a la lengua que la persona tenía seleccionada antes de probar.
+        (this.temporal ? [this.predeterminada] : (quiero === 'es' ? [] : [this.predeterminada, quiero])).forEach(c => {
+            const t = this.textosDe(c); if (t) Object.keys(V_ES).forEach(k => { if (t[k]) d[k] = String(t[k]); });
+        });
+        // La prueba temporal se superpone al idioma activo sin instalarlo ni cambiar la elección.
+        if (this.temporal && this.temporal.textos) Object.keys(V_ES).forEach(k => {
+            if (this.temporal.textos[k]) d[k] = String(this.temporal.textos[k]);
+        });
         this.dic = d;
         this.activo = this.disponibles().some(x => x.codigo === quiero) ? quiero : 'es';
-        document.documentElement.lang = /^[a-z]{2,3}$/.test(this.activo) ? this.activo : 'es';
+        const idiomaDocumento = this.temporal?.codigo || this.activo;
+        document.documentElement.lang = /^[a-z]{2,8}(-[a-z0-9]{1,8})?$/i.test(idiomaDocumento) ? idiomaDocumento : 'es';
         this.aplicarFijos();
     },
     /** Textos fijos de la página: data-i="clave" y data-i-attr="atributo:clave|atributo:clave". */
@@ -104,11 +115,91 @@ const I18n = {
     },
     desdeCatalogo(interfaz) {
         this.delCatalogo = {};
-        ((interfaz && interfaz.idiomas) || []).forEach(x => { if (x && x.codigo) this.delCatalogo[String(x.codigo)] = { nombre: String(x.nombre || x.codigo), textos: x.textos || {} }; });
-        this.predeterminada = (interfaz && interfaz.predeterminado && this.delCatalogo[interfaz.predeterminado]) ? interfaz.predeterminado : '';
+        ((interfaz && interfaz.idiomas) || []).forEach(x => { if (x && x.codigo) this.delCatalogo[String(x.codigo)] = Object.assign({}, x, { nombre: String(x.nombre || x.codigo), textos: x.textos || {} }); });
+        this.predeterminada = (interfaz && interfaz.predeterminado && this.delCatalogo[interfaz.predeterminado]) ? interfaz.predeterminada : '';
         this.armar();
     },
-    elegir(c) { this.codigo = c === 'es' && !this.predeterminada ? '' : c; LS.set('interfaz_lengua', this.codigo); this.armar(); },
+    async buscarPublicados() {
+        const root = $('if-publicados');
+        if (!root) return;
+        root.innerHTML = `<p class="nota">${_ih('visor.interfaz.github.cargando')}</p>`;
+        try {
+            const respuesta = await fetch(IDIOMAS_GITHUB_BASE + 'lista.json', { cache: 'no-store' });
+            if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+            const manifiesto = await respuesta.json();
+            if (!manifiesto || (manifiesto.formato && manifiesto.formato !== 'catalogo-lenguas-interfaz-lista') ||
+                !Array.isArray(manifiesto.idiomas)) throw new Error('Índice de idiomas no válido.');
+            const vistos = new Set();
+            this.publicados = manifiesto.idiomas.filter(x => {
+                if (!x || !/^[a-z]{2,8}(-[a-z0-9]{1,8})?$/i.test(String(x.codigo || '')) ||
+                    !/^[a-zA-Z0-9._-]+\.json$/i.test(String(x.archivo || '')) ||
+                    String(x.codigo).toLowerCase() === 'es') return false;
+                const codigo = String(x.codigo).toLowerCase();
+                if (vistos.has(codigo)) return false;
+                vistos.add(codigo);
+                return true;
+            }).map(x => Object.assign({}, x, {
+                codigo: String(x.codigo).toLowerCase(),
+                nombre: String(x.nombre || x.codigo).slice(0, 100),
+                version: Math.max(1, parseInt(x.version, 10) || 1),
+                avance: Math.max(0, Math.min(100, Number(x.avance) || 0))
+            })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+            if (!this.publicados.length) {
+                root.innerHTML = `<p class="nota">${_ih('visor.interfaz.github.vacio')}</p>`;
+                return;
+            }
+            root.innerHTML = this.publicados.map(x => {
+                const installed = this.instaladas[String(x.codigo).toLowerCase()];
+                const version = Math.max(1, Number(x.version) || 1);
+                const installedVersion = installed ? Math.max(1, Number(installed.version) || 1) : 0;
+                const action = !installed ? 'install' : version > installedVersion ? 'update' : 'installed';
+                const label = action === 'install' ? _ih('visor.interfaz.github.instalar')
+                    : action === 'update' ? _ih('visor.interfaz.github.actualizar')
+                    : _ih('visor.interfaz.github.instalado');
+                return `<div class="if-publicado">
+                    <div><b>${esc(x.nombre || x.codigo)}</b><small>${_ih('visor.interfaz.github.version', {v:version,n:Math.max(0,Math.min(100,Number(x.avance)||0))})}</small></div>
+                    ${action === 'installed'
+                        ? `<span class="chip">${label}</span>`
+                        : `<button class="btn btn-secondary" type="button" data-instalar-github="${esc(x.codigo)}">${label}</button>`}
+                </div>`;
+            }).join('');
+            root.querySelectorAll('[data-instalar-github]').forEach(button => {
+                button.addEventListener('click', () => this.instalarPublicado(button.dataset.instalarGithub, button));
+            });
+        } catch (e) {
+            this.publicados = [];
+            root.innerHTML = `<p class="nota">${_ih('visor.interfaz.github.error')}</p>`;
+        }
+    },
+    async instalarPublicado(codigo, boton) {
+        const item = this.publicados.find(x => x.codigo === codigo);
+        if (!item || !/^[a-zA-Z0-9._-]+\.json$/i.test(String(item.archivo || ''))) return;
+        if (boton) { boton.disabled = true; boton.textContent = _i('visor.interfaz.github.descargando'); }
+        try {
+            const respuesta = await fetch(IDIOMAS_GITHUB_BASE + encodeURIComponent(item.archivo), { cache: 'no-store' });
+            if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+            const paquete = await respuesta.json();
+            if (String(paquete.codigo || '').toLowerCase() !== String(codigo).toLowerCase()) {
+                throw new Error('El código del paquete no coincide con el índice.');
+            }
+            if (paquete.formato !== FORMATO_INTERFAZ) throw new Error(_i('visor.interfaz.error.archivo'));
+            const versionPaquete = Math.max(1, parseInt(paquete.version, 10) || 1);
+            if (versionPaquete !== Math.max(1, parseInt(item.version, 10) || 1)) {
+                throw new Error('La versión del paquete no coincide con la que declara el índice de GitHub.');
+            }
+            const resultado = this.instalar(JSON.stringify(paquete), true);
+            UI.cerrarModal();
+            UI.refrescar();
+            Datos.cabecera();
+            UI.toast(_i('visor.interfaz.instalada', {nombre:paquete.nombre || codigo}) +
+                (resultado.raros ? ` · ${resultado.raros} texto(s) con variables incompatibles se omitieron.` : ''), 6000);
+        } catch (e) {
+            if (boton) { boton.disabled = false; boton.textContent = _i('visor.interfaz.github.instalar'); }
+            UI.toast(_i('visor.interfaz.github.error') + ' ' + String(e.message || e), 5500);
+        }
+    },
+    elegir(c) { this.temporal = null; const b = $('if-barra-prueba'); if (b) b.remove(); this.codigo = c === 'es' && !this.predeterminada ? '' : c; LS.set('interfaz_lengua', this.codigo); this.armar(); },
+    probar(paquete) { this.temporal = paquete ? { codigo: paquete.codigo || 'es', nombre: paquete.nombre || '', textos: paquete.textos || {} } : null; this.armar(); },
     /** Lee un archivo de traducción. aplicar=false solo dice qué haría. */
     instalar(texto, aplicar) {
         let p;
@@ -116,12 +207,32 @@ const I18n = {
         if (!p || p.formato !== FORMATO_INTERFAZ || !p.textos || typeof p.textos !== 'object') throw new Error(_i('visor.interfaz.error.archivo'));
         const codigo = String(p.codigo || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
         if (!/^[a-z]{2,8}(-[a-z0-9]{1,8})?$/.test(codigo) || codigo === 'es') throw new Error(_i('visor.interfaz.error.archivo'));
-        const textos = {};
-        Object.keys(p.textos).forEach(k => { if (k in V_ES && String(p.textos[k] || '').trim()) textos[k] = String(p.textos[k]).slice(0, 1500); });
-        const rep = { codigo, nombre: String(p.nombre || codigo).slice(0, 60), n: Object.keys(textos).length, total: this.total() };
-        if (!rep.n) throw new Error(_i('visor.interfaz.error.vacio'));
+        const variables = s => [...String(s || '').matchAll(/\{(\w+)\}/g)].map(x => x[1]).sort().join('|');
+        const textos = {}, raros = [];
+        Object.keys(p.textos).forEach(k => {
+            if (!(k in V_ES) || typeof p.textos[k] !== 'string' || !String(p.textos[k]).trim()) return;
+            const valor = String(p.textos[k]).slice(0, 1500);
+            if (variables(V_ES[k]) !== variables(valor)) { raros.push(k); return; }
+            textos[k] = valor;
+        });
+        const alcance = String(p.alcance || 'completo').toLowerCase();
+        if (!['visor', 'completo'].includes(alcance)) throw new Error(_i('visor.interfaz.error.archivo'));
+        const rep = { codigo, nombre: String(p.nombre || codigo).slice(0, 80), n: Object.keys(textos).length, total: this.total(), raros: raros.length, alcance };
+        if (!rep.n) throw new Error(raros.length ? _i('visor.interfaz.error.variables', { n: raros.length }) : _i('visor.interfaz.error.vacio'));
         if (aplicar) {
-            this.instaladas[codigo] = { nombre: rep.nombre, textos, fecha: new Date().toISOString().slice(0, 10) };
+            const paquete = {
+                nombre: rep.nombre,
+                nombreEs: String(p.nombreEs || '').slice(0, 80),
+                variante: String(p.variante || '').slice(0, 120),
+                locale: String(p.locale || p.formato_fechas || codigo).slice(0, 20),
+                traductores: String(p.traductores || '').slice(0, 500),
+                avala: String(p.avala || '').slice(0, 300),
+                licencia: String(p.licencia || 'AGPL-3.0').slice(0, 200),
+                contacto: String(p.contacto || '').slice(0, 200),
+                version: Math.max(1, parseInt(p.version, 10) || 1),
+                textos, fecha: new Date().toISOString().slice(0, 10)
+            };
+            this.instaladas[codigo] = paquete;
             if (!LS.set('interfaz_instaladas', this.instaladas)) throw new Error(_i('visor.interfaz.error.espacio'));
             this.elegir(codigo);
         }
@@ -137,32 +248,420 @@ function _ih(k, v) { const s = (I18n.dic || V_ES)[k]; return _rellenarI(esc(s ==
 
 /** Ventana 🌐: elegir el idioma de los menús e instalar traducciones en este dispositivo. */
 const Interfaz = {
+    propuesta: LS.get('interfaz_traduccion_borrador', null),
+    pagina: 0,
+    tamPagina: 35,
+    columnas: ['texto_original', 'traduccion', 'donde_aparece', 'notas', 'clave'],
+    metadatos: [
+        ['codigo', 'visor.interfaz.local.meta.codigo'],
+        ['nombre', 'visor.interfaz.local.meta.nombre'],
+        ['nombreEs', 'visor.interfaz.local.meta.nombreEs'],
+        ['variante', 'visor.interfaz.local.meta.variante'],
+        ['locale', 'visor.interfaz.local.meta.locale'],
+        ['traductores', 'visor.interfaz.local.meta.traductores'],
+        ['avala', 'visor.interfaz.local.meta.avala'],
+        ['licencia', 'visor.interfaz.local.meta.licencia'],
+        ['contacto', 'visor.interfaz.local.meta.contacto'],
+        ['version', 'visor.interfaz.local.meta.version']
+    ],
+    nombreSeccion(clave) {
+        const p = String(clave).split('.');
+        const seccion = p.length > 1 ? p[1] : 'general';
+        const mapa = {
+            explorar: 'Explorar', aprender: 'Aprender', jugar: 'Jugar',
+            imprimir: 'Imprimir', act: 'Actividades', lot: 'Lotería',
+            prog: 'Progreso', interfaz: 'Idioma de la interfaz',
+            prop: 'Propuestas', hoja: 'Materiales', qr: 'Código QR',
+            letras: 'Letras', rec: 'Recursos', colabora: 'Colaborar'
+        };
+        return mapa[seccion] || 'Interfaz general';
+    },
+    variables(texto) { return [...String(texto || '').matchAll(/\{(\w+)\}/g)].map(x => x[1]).sort().join('|'); },
+    progreso(p = this.propuesta) {
+        if (!p) return { traducidos: 0, total: Object.keys(V_ES).length, porcentaje: 0, variables: 0 };
+        const claves = Object.keys(V_ES);
+        const traducidos = claves.filter(k => String(p.textos?.[k] || '').trim()).length;
+        const variables = claves.filter(k => {
+            const t = String(p.textos?.[k] || '').trim();
+            return t && this.variables(t) !== this.variables(V_ES[k]);
+        }).length;
+        return { traducidos, total: claves.length, porcentaje: Math.round(traducidos / Math.max(1, claves.length) * 100), variables };
+    },
+    guardarBorrador() {
+        if (!this.propuesta) { LS.del('interfaz_traduccion_borrador'); return; }
+        if (!LS.set('interfaz_traduccion_borrador', this.propuesta)) UI.toast(_i('visor.interfaz.local.error.espacio'));
+    },
+    plantilla(baseCodigo = '') {
+        const base = baseCodigo ? (I18n.textosDe(baseCodigo) || {}) : {};
+        const pkg = I18n.instaladas[baseCodigo] || I18n.delCatalogo[baseCodigo] || {};
+        const textos = {};
+        Object.keys(V_ES).forEach(k => { if (base[k]) textos[k] = String(base[k]); });
+        const meta = {
+            codigo: baseCodigo || '',
+            nombre: pkg.nombre || '',
+            nombreEs: pkg.nombreEs || '',
+            variante: pkg.variante || '',
+            locale: pkg.locale || 'es-MX',
+            traductores: pkg.traductores || '',
+            avala: pkg.avala || '',
+            licencia: pkg.licencia || 'AGPL-3.0',
+            contacto: pkg.contacto || '',
+            version: baseCodigo ? String((Number(pkg.version) || 1) + 1) : '1'
+        };
+        return { meta, textos, archivo: `plantilla_${baseCodigo || 'nueva'}.csv`, desconocidos: 0, busqueda: '' };
+    },
+    escaparCsv(valor) {
+        const s = String(valor == null ? '' : valor);
+        return /[",\r\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    },
+    crearCsv(filas) { return '\ufeff' + filas.map(f => f.map(x => this.escaparCsv(x)).join(',')).join('\r\n') + '\r\n'; },
+    leerCsvConSeparador(texto, sep) {
+        const filas = []; let fila = [], campo = '', comillas = false;
+        const s = String(texto || '').replace(/^\ufeff/, '');
+        for (let i = 0; i < s.length; i++) {
+            const c = s[i];
+            if (comillas) {
+                if (c === '"' && s[i + 1] === '"') { campo += '"'; i++; }
+                else if (c === '"') comillas = false;
+                else campo += c;
+            } else if (c === '"') comillas = true;
+            else if (c === sep) { fila.push(campo); campo = ''; }
+            else if (c === '\n' || c === '\r') {
+                if (c === '\r' && s[i + 1] === '\n') i++;
+                fila.push(campo); filas.push(fila); fila = []; campo = '';
+            } else campo += c;
+        }
+        if (campo.length || fila.length) { fila.push(campo); filas.push(fila); }
+        return filas.filter(f => f.some(x => String(x).trim() !== ''));
+    },
+    parsearCsv(texto) {
+        let elegida = null;
+        for (const sep of [',', ';', '\t']) {
+            const filas = this.leerCsvConSeparador(texto, sep);
+            const h = (filas[0] || []).map(x => String(x).replace(/^\ufeff/, '').trim().toLowerCase());
+            if (['texto_original','traduccion','donde_aparece','notas'].every(c => h.includes(c))) { elegida = { filas, h }; break; }
+        }
+        if (!elegida) throw new Error(_i('visor.interfaz.local.error.columnas'));
+        const { filas, h } = elegida, indices = Object.fromEntries(h.map((x, i) => [x, i]));
+        const meta = {}, importados = {}, desconocidos = new Set();
+        filas.slice(1).forEach(f => {
+            const original = String(f[indices.texto_original] || '').trim();
+            const t = String(f[indices.traduccion] || '');
+            if (!original) return;
+            if (original[0] === '@') { meta[original.slice(1)] = t.trim(); return; }
+            // Las plantillas nuevas separan la clave estable del texto español visible.
+            // Se acepta también el formato anterior, que guardaba la clave en texto_original.
+            const clave = indices.clave != null ? String(f[indices.clave] || '').trim() : '';
+            const k = clave || original;
+            if (k in V_ES) { importados[k] = t; return; }
+            // Si la columna clave existe pero llega vacía (p. ej. CSV reexportado
+            // desde una hoja de cálculo), recuperar por el texto original español.
+            // En plantillas sin clave también se conserva la compatibilidad anterior.
+            if (!clave) {
+                const coinciden = Object.keys(V_ES).filter(key => String(V_ES[key]) === original);
+                // Solo se recupera por texto cuando la correspondencia es única.
+                // Si dos claves comparten la misma frase española, no se adivina:
+                // queda señalada como desconocida para evitar traducir ambas por error.
+                if (coinciden.length === 1) { importados[coinciden[0]] = t; return; }
+            }
+            desconocidos.add(original);
+        });
+        const textos = {};
+        Object.keys(V_ES).forEach(k => { if (String(importados[k] || '').trim()) textos[k] = importados[k]; });
+        const version = Math.max(1, parseInt(meta.version, 10) || 1);
+        return {
+            meta: {
+                codigo: String(meta.codigo || '').trim(),
+                nombre: String(meta.nombre || '').trim(),
+                nombreEs: String(meta.nombre_es || '').trim(),
+                variante: String(meta.variante || '').trim(),
+                locale: String(meta.formato_fechas || 'es-MX').trim(),
+                traductores: String(meta.traductores || '').trim(),
+                avala: String(meta.avala || '').trim(),
+                licencia: String(meta.licencia || 'AGPL-3.0').trim(),
+                contacto: String(meta.contacto || '').trim(),
+                version: String(version)
+            },
+            textos, archivo: 'traduccion.csv', desconocidos: desconocidos.size, busqueda: ''
+        };
+    },
+    filasCsv(p = this.propuesta) {
+        if (!p) return [];
+        const meta = [
+            ['@codigo', p.meta.codigo, 'Datos de la traducción', 'Código de lengua ISO 639 o BCP-47 (ej. hch, nah, en)', ''],
+            ['@nombre', p.meta.nombre, 'Datos de la traducción', 'Nombre de la lengua escrito en esa lengua', ''],
+            ['@nombre_es', p.meta.nombreEs, 'Datos de la traducción', 'Nombre de la lengua en español', ''],
+            ['@variante', p.meta.variante, 'Datos de la traducción', 'Variante o región, si corresponde', ''],
+            ['@formato_fechas', p.meta.locale, 'Datos de la traducción', 'Formato regional, por ejemplo es-MX o en-US', ''],
+            ['@traductores', p.meta.traductores, 'Datos de la traducción', 'Quién tradujo', ''],
+            ['@avala', p.meta.avala, 'Datos de la traducción', 'Comunidad, autoridad o institución que revisó y avala', ''],
+            ['@licencia', p.meta.licencia, 'Datos de la traducción', 'Licencia de la traducción', ''],
+            ['@contacto', p.meta.contacto, 'Datos de la traducción', 'Contacto opcional', ''],
+            ['@version', p.meta.version, 'Datos de la traducción', 'Versión de esta traducción (1, 2, 3…)', '']
+        ];
+        const cuerpo = Object.keys(V_ES).sort().map(k => {
+            const vars = (String(V_ES[k]).match(/\{\w+\}/g) || []);
+            const nota = vars.length ? _i('visor.interfaz.local.nota.variables', { x: vars.join(' ') }) : '';
+            const notaClave = _i('visor.interfaz.local.nota.clave');
+            return [V_ES[k], p.textos[k] || '', this.nombreSeccion(k), [nota, notaClave].filter(Boolean).join(' '), k];
+        });
+        return [this.columnas, ...meta, ...cuerpo];
+    },
+    importarArchivo(archivo) {
+        if (this.propuesta && this.progreso().traducidos && !confirm(_i('visor.interfaz.local.confirmarReemplazo'))) return;
+        const lector = new FileReader();
+        lector.onload = () => {
+            try {
+                this.propuesta = this.parsearCsv(lector.result);
+                this.propuesta.archivo = archivo.name;
+                this.pagina = 0;
+                this.guardarBorrador();
+                this.pintarEditor();
+                UI.toast(_i('visor.interfaz.local.importada'));
+            } catch (e) { $('if-editor').innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+        };
+        lector.onerror = () => { $('if-editor').innerHTML = `<div class="error-box">${_ih('visor.interfaz.local.error.lectura')}</div>`; };
+        lector.readAsText(archivo, 'UTF-8');
+    },
+    paquete() {
+        const p = this.propuesta;
+        if (!p) throw new Error(_i('visor.interfaz.local.error.sinPlantilla'));
+        const codigo = String(p.meta.codigo || '').trim().toLowerCase();
+        const nombre = String(p.meta.nombre || '').trim();
+        if (!/^[a-z]{2,8}(-[a-z0-9]{1,8})?$/.test(codigo) || codigo === 'es')
+            throw new Error(_i('visor.interfaz.local.error.codigo'));
+        if (!nombre) throw new Error(_i('visor.interfaz.local.error.nombre'));
+        const avance = this.progreso(p), textos = {};
+        if (avance.variables) throw new Error(_i('visor.interfaz.local.error.variables', { n: avance.variables }));
+        Object.keys(V_ES).forEach(k => { if (String(p.textos[k] || '').trim()) textos[k] = String(p.textos[k]).slice(0, 1500); });
+        if (!Object.keys(textos).length) throw new Error(_i('visor.interfaz.error.vacio'));
+        let locale = String(p.meta.locale || codigo).trim();
+        try { new Intl.DateTimeFormat(locale); } catch (e) { locale = 'es-MX'; }
+        return {
+            formato: FORMATO_INTERFAZ, alcance: 'visor', version: Math.max(1, parseInt(p.meta.version, 10) || 1),
+            creado: new Date().toISOString(), codigo, nombre,
+            nombreEs: String(p.meta.nombreEs || '').slice(0, 80), variante: String(p.meta.variante || '').slice(0, 120),
+            locale, traductores: String(p.meta.traductores || '').slice(0, 500),
+            avala: String(p.meta.avala || '').slice(0, 300), licencia: String(p.meta.licencia || 'AGPL-3.0').slice(0, 200),
+            contacto: String(p.meta.contacto || '').slice(0, 200), total: avance.total, avance: avance.porcentaje, textos
+        };
+    },
+    persistirMeta(input) {
+        const p = this.propuesta; if (!p) return;
+        p.meta[input.dataset.meta] = input.value;
+        this.guardarBorrador();
+    },
+    actualizarResumen() {
+        const p = this.propuesta, x = this.progreso(p);
+        const n = $('if-avance'), barra = $('if-progreso'), errores = $('if-variables');
+        if (n) n.textContent = _i('visor.interfaz.local.avance', { n: x.traducidos, total: x.total, pct: x.porcentaje });
+        if (barra) { barra.style.width = x.porcentaje + '%'; barra.parentElement.setAttribute('aria-valuenow', x.porcentaje); }
+        if (errores) { errores.textContent = _i('visor.interfaz.local.variablesPendientes', { n: x.variables }); errores.classList.toggle('oculto', !x.variables); }
+    },
+    pintarEditor() {
+        const root = $('if-editor'); if (!root) return;
+        if (!this.propuesta) { root.innerHTML = ''; return; }
+        const p = this.propuesta, x = this.progreso(p);
+        const q = String(p.busqueda || '').normalize('NFC').toLocaleLowerCase().trim();
+        const claves = Object.keys(V_ES).sort().filter(k => !q || (k + ' ' + V_ES[k] + ' ' + (p.textos[k] || '') + ' ' + this.nombreSeccion(k)).normalize('NFC').toLocaleLowerCase().includes(q));
+        const paginas = Math.max(1, Math.ceil(claves.length / this.tamPagina));
+        this.pagina = Math.min(this.pagina, paginas - 1);
+        const visibles = claves.slice(this.pagina * this.tamPagina, (this.pagina + 1) * this.tamPagina);
+        root.innerHTML = `
+          <div class="if-editor-head">
+            <div><b>${esc(p.archivo || 'traduccion.csv')}</b><div class="nota" id="if-avance">${_ih('visor.interfaz.local.avance', {n:x.traducidos,total:x.total,pct:x.porcentaje})}</div></div>
+            <span class="chip">${x.porcentaje}%</span>
+          </div>
+          <div class="if-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x.porcentaje}"><span id="if-progreso" style="width:${x.porcentaje}%"></span></div>
+          ${p.desconocidos ? `<p class="nota">${_ih('visor.interfaz.local.clavesDesconocidas', {n:p.desconocidos})}</p>` : ''}
+          <div class="if-meta"><h3>${_ih('visor.interfaz.local.datos')}</h3>
+            ${this.metadatos.map(([k, label]) => `<label>${_ih(label)}<input type="text" data-meta="${esc(k)}" value="${esc(p.meta[k] || '')}" maxlength="${k==='traductores'?500:k==='avala'?300:200}"></label>`).join('')}
+          </div>
+          <div class="fila" style="margin-top:10px;align-items:end">
+            <label style="flex:1">${_ih('visor.interfaz.local.buscar')}<input id="if-buscar" type="search" value="${esc(p.busqueda || '')}" placeholder="${esc(_i('visor.interfaz.local.buscar.ph'))}"></label>
+            <span class="nota">${_ih('visor.interfaz.local.variablesPendientes', {n:x.variables})}</span>
+          </div>
+          <div class="if-tabla-scroll"><table class="if-tabla"><thead><tr><th>${_ih('visor.interfaz.local.original')}</th><th>${_ih('visor.interfaz.local.traduccion')}</th></tr></thead><tbody>
+            ${visibles.map(k => {
+                const mismatch = p.textos[k] && this.variables(p.textos[k]) !== this.variables(V_ES[k]);
+                return `<tr><td><div class="if-original">${esc(V_ES[k])}</div><small>${esc(k)} · ${esc(this.nombreSeccion(k))}</small></td><td><textarea rows="2" data-trad="${esc(k)}" aria-label="${esc(_i('visor.interfaz.local.traduccionDe', {x:V_ES[k]}))}">${esc(p.textos[k] || '')}</textarea><small class="if-variable" data-var="${esc(k)}" ${mismatch?'':'hidden'}>${_ih('visor.interfaz.local.revisarVariables')}</small></td></tr>`;
+            }).join('')}
+          </tbody></table></div>
+          <div class="acciones if-pager">
+            <button class="btn btn-secondary" id="if-anterior" ${this.pagina===0?'disabled':''}>${_ih('visor.interfaz.local.anterior')}</button>
+            <span class="nota">${_ih('visor.interfaz.local.pagina', {n:this.pagina+1,total:paginas,filas:claves.length})}</span>
+            <button class="btn btn-secondary" id="if-siguiente" ${this.pagina>=paginas-1?'disabled':''}>${_ih('visor.interfaz.local.siguiente')}</button>
+          </div>
+          <div class="acciones if-acciones">
+            <button class="btn btn-secondary" id="if-csv-actual">${_ih('visor.interfaz.local.exportarCsv')}</button>
+            <button class="btn btn-secondary" id="if-json">${_ih('visor.interfaz.local.exportarJson')}</button>
+            <button class="btn btn-secondary" id="if-enviar">${_ih('visor.interfaz.local.enviarPropuesta')}</button>
+            <button class="btn btn-secondary" id="if-probar">${_ih('visor.interfaz.local.probar')}</button>
+            <button class="btn btn-primary" id="if-instalar-local">${_ih('visor.interfaz.local.instalar')}</button>
+            <button class="btn btn-secondary" id="if-descartar">${_ih('visor.interfaz.local.descartar')}</button>
+          </div>
+          <p class="nota">${_ih('visor.interfaz.local.compartirNota')}</p>`;
+        root.querySelectorAll('[data-meta]').forEach(input => input.addEventListener('input', () => this.persistirMeta(input)));
+        root.querySelectorAll('[data-trad]').forEach(input => input.addEventListener('input', () => {
+            const k = input.dataset.trad; p.textos[k] = input.value;
+            const warning = root.querySelector(`[data-var="${CSS.escape(k)}"]`);
+            if (warning) warning.hidden = !input.value.trim() || this.variables(input.value) === this.variables(V_ES[k]);
+            this.guardarBorrador(); this.actualizarResumen();
+        }));
+        const buscar = $('if-buscar');
+        if (buscar) buscar.addEventListener('input', () => {
+            const cursor = buscar.selectionStart; p.busqueda = buscar.value; this.pagina = 0;
+            this.pintarEditor();
+            const nuevo = $('if-buscar'); if (nuevo) { nuevo.focus(); try { nuevo.setSelectionRange(cursor, cursor); } catch (e) {} }
+        });
+        if ($('if-anterior')) $('if-anterior').onclick = () => { this.pagina = Math.max(0, this.pagina - 1); this.pintarEditor(); };
+        if ($('if-siguiente')) $('if-siguiente').onclick = () => { this.pagina = Math.min(paginas - 1, this.pagina + 1); this.pintarEditor(); };
+        if ($('if-csv-actual')) $('if-csv-actual').onclick = () => this.exportarCsv();
+        if ($('if-json')) $('if-json').onclick = () => this.exportarJson();
+        if ($('if-enviar')) $('if-enviar').onclick = () => this.enviarPropuesta();
+        if ($('if-probar')) $('if-probar').onclick = () => this.probar();
+        if ($('if-instalar-local')) $('if-instalar-local').onclick = () => this.instalarLocal();
+        if ($('if-descartar')) $('if-descartar').onclick = () => this.descartar();
+    },
+    exportarCsv() {
+        if (!this.propuesta) return;
+        const nombre = `taniuk_interfaz_${String(this.propuesta.meta.codigo || 'traduccion').toLowerCase()}.csv`;
+        descargar(nombre, this.crearCsv(this.filasCsv()), 'text/csv;charset=utf-8');
+        UI.toast(_i('visor.interfaz.local.csvListo'));
+    },
+    exportarJson() {
+        try {
+            const p = this.paquete();
+            const nombre = `taniuk-interfaz-${p.codigo}-v${p.version}.json`;
+            descargar(nombre, JSON.stringify(p, null, 2), 'application/json;charset=utf-8');
+            UI.toast(_i('visor.interfaz.local.jsonListo'));
+        } catch (e) { UI.toast(e.message, 5000); }
+    },
+    enviarPropuesta() {
+        try {
+            const p = this.paquete();
+            const nombre = `taniuk-interfaz-${p.codigo}-v${p.version}.json`;
+            descargar(nombre, JSON.stringify(p, null, 2), 'application/json;charset=utf-8');
+            const titulo = _i('visor.interfaz.local.issue.titulo', {nombre:p.nombre, version:p.version});
+            const cuerpo = _i('visor.interfaz.local.issue.cuerpo', {
+                nombre:p.nombre, codigo:p.codigo, version:p.version, avance:p.avance,
+                traductores:p.traductores || '—', avala:p.avala || '—', archivo:nombre
+            });
+            const repo = String(REPO_URL || '').replace(/\/$/, '');
+            if (!repo) throw new Error(_i('visor.interfaz.local.error.repo'));
+            const url = `${repo}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent(cuerpo)}`;
+            window.open(url, '_blank', 'noopener');
+            UI.toast(_i('visor.interfaz.local.propuestaLista', {archivo:nombre}));
+        } catch (e) { UI.toast(e.message, 5500); }
+    },
+    probar() {
+        try {
+            const p = this.paquete();
+            I18n.probar(p);
+            UI.cerrarModal(); UI.refrescar(); Datos.cabecera();
+            this.mostrarBarraPrueba(p.nombre);
+        } catch (e) { UI.toast(e.message, 5500); }
+    },
+    mostrarBarraPrueba(nombre) {
+        let barra = $('if-barra-prueba');
+        if (!barra) { barra = document.createElement('div'); barra.id = 'if-barra-prueba'; barra.className = 'if-barra-prueba'; document.body.appendChild(barra); }
+        barra.innerHTML = `<span>${_ih('visor.interfaz.local.pruebaActiva', {nombre})}</span><button class="btn btn-secondary" id="if-fin-prueba">${_ih('visor.interfaz.local.terminarPrueba')}</button><button class="btn btn-secondary" id="if-editar-prueba">${_ih('visor.interfaz.local.editarPrueba')}</button>`;
+        $('if-fin-prueba').onclick = () => this.terminarPrueba();
+        $('if-editar-prueba').onclick = () => this.abrir();
+    },
+    terminarPrueba() {
+        I18n.probar(null);
+        const barra = $('if-barra-prueba'); if (barra) barra.remove();
+        UI.refrescar(); Datos.cabecera();
+        UI.toast(_i('visor.interfaz.local.pruebaTerminada'));
+    },
+    instalarLocal() {
+        try {
+            const p = this.paquete();
+            I18n.instalar(JSON.stringify(p), true);
+            const barra = $('if-barra-prueba'); if (barra) barra.remove();
+            UI.cerrarModal(); UI.refrescar(); Datos.cabecera();
+            UI.toast(_i('visor.interfaz.instalada', {nombre:p.nombre}));
+        } catch (e) { UI.toast(e.message, 5500); }
+    },
+    descartar() {
+        if (!confirm(_i('visor.interfaz.local.confirmarDescartar'))) return;
+        this.propuesta = null; this.pagina = 0; this.guardarBorrador(); this.pintarEditor();
+    },
     abrir() {
         const l = I18n.disponibles();
-        UI.abrir(`<div class="form"><h2 class="modal-titulo">🌐 ${_ih('visor.interfaz.titulo')}</h2>
+        const bases = l.filter(x => x.codigo !== 'es');
+        const propuesta = this.propuesta;
+        UI.abrir(`<div class="form">
+            <h2 class="modal-titulo">🌐 ${_ih('visor.interfaz.titulo')}</h2>
             <p class="nota">${_ih('visor.interfaz.intro')}</p>
             <div class="chips" style="flex-direction:column;align-items:stretch" id="if-lista">${l.map(x => `<label class="chip"><input type="radio" name="if-l" value="${esc(x.codigo)}" ${x.codigo === I18n.activo ? 'checked' : ''}>
                 <b>${esc(x.nombre)}</b> <span class="nota">${_ih('visor.interfaz.avance', { n: x.n, total: I18n.total() })}${x.origen === 'dispositivo' ? ' · ' + _ih('visor.interfaz.enDispositivo') : x.origen === 'catalogo' ? ' · ' + _ih('visor.interfaz.delCatalogo') : ''}</span>
                 ${x.origen === 'dispositivo' ? `<button class="btn btn-secondary" style="min-height:30px;padding:2px 10px;margin-left:auto" data-quitar="${esc(x.codigo)}">${_ih('visor.interfaz.quitar')}</button>` : ''}</label>`).join('')}</div>
+            <details class="if-publicados-panel">
+                <summary class="t" style="cursor:pointer">🌐 ${_ih('visor.interfaz.github.titulo')}</summary>
+                <p class="nota">${_ih('visor.interfaz.github.intro')}</p>
+                <div id="if-publicados" aria-live="polite"><p class="nota">${_ih('visor.interfaz.github.cargando')}</p></div>
+            </details>
             <div class="acciones"><button class="btn btn-primary" id="if-usar">${_ih('visor.interfaz.usar')}</button></div>
+
+            <details open class="if-contribuir">
+              <summary class="t" style="cursor:pointer">✍️ ${_ih('visor.interfaz.local.titulo')}</summary>
+              <p class="nota">${_ih('visor.interfaz.local.intro')}</p>
+              <div class="if-controles">
+                <label>${_ih('visor.interfaz.local.partir')}<select id="if-base">
+                  <option value="">${_ih('visor.interfaz.local.nueva')}</option>
+                  ${bases.map(x => `<option value="${esc(x.codigo)}" ${x.codigo === I18n.activo ? 'selected' : ''}>${esc(x.nombre)} · ${x.n} / ${I18n.total()}</option>`).join('')}
+                </select></label>
+                <button class="btn btn-secondary" id="if-plantilla">${_ih('visor.interfaz.local.descargarPlantilla')}</button>
+                <label class="btn btn-secondary if-file">${_ih('visor.interfaz.local.abrirCsv')}<input id="if-csv" type="file" accept=".csv,text/csv"></label>
+              </div>
+              <div id="if-editor">${propuesta ? '' : `<p class="nota">${_ih('visor.interfaz.local.sinPropuesta')}</p>`}</div>
+            </details>
+
             <details style="margin-top:10px"><summary class="t" style="cursor:pointer">📥 ${_ih('visor.interfaz.instalar')}</summary>
                 <p class="nota">${_ih('visor.interfaz.instalar.d')}</p>
                 <input type="file" id="if-arch" accept=".json,application/json" aria-label="${esc(_i('visor.interfaz.instalar'))}">
-                <div id="if-msg" role="status" aria-live="polite"></div></details></div>`);
-        $('if-usar').addEventListener('click', () => { const v = document.querySelector('input[name="if-l"]:checked'); if (v) { I18n.elegir(v.value); UI.cerrarModal(); UI.refrescar(); Datos.cabecera(); } });
-        $('if-lista').addEventListener('click', e => { const b = e.target.closest('[data-quitar]'); if (!b) return; e.preventDefault(); I18n.quitar(b.dataset.quitar); this.abrir(); UI.refrescar(); Datos.cabecera(); });
+                <div id="if-msg" role="status" aria-live="polite"></div></details>
+            ${I18n.temporal ? `<div class="nota">${_ih('visor.interfaz.local.pruebaActiva', {nombre:I18n.temporal.nombre})} <button class="btn btn-secondary" id="if-terminar-prueba">${_ih('visor.interfaz.local.terminarPrueba')}</button></div>` : ''}
+            </div>`, { ancho: true });
+        $('if-usar').addEventListener('click', () => {
+            const v = document.querySelector('input[name="if-l"]:checked');
+            if (v) { I18n.elegir(v.value); UI.cerrarModal(); UI.refrescar(); Datos.cabecera(); }
+        });
+        $('if-lista').addEventListener('click', e => {
+            const b = e.target.closest('[data-quitar]'); if (!b) return;
+            e.preventDefault(); I18n.quitar(b.dataset.quitar); this.abrir(); UI.refrescar(); Datos.cabecera();
+        });
+        I18n.buscarPublicados();
         $('if-arch').addEventListener('change', e => {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
             r.onload = () => {
                 try {
                     const rep = I18n.instalar(r.result, false);
-                    $('if-msg').innerHTML = `<div class="caja">${_ih('visor.interfaz.previa', rep)}<div class="acciones"><button class="btn btn-primary" id="if-inst">${_ih('visor.interfaz.instalarBoton')}</button></div></div>`;
-                    $('if-inst').addEventListener('click', () => { try { I18n.instalar(r.result, true); UI.cerrarModal(); UI.refrescar(); Datos.cabecera(); UI.toast(_i('visor.interfaz.instalada', rep)); } catch (x) { $('if-msg').innerHTML = `<div class="error-box">${esc(x.message)}</div>`; } });
+                    $('if-msg').innerHTML = `<div class="caja">${_ih('visor.interfaz.previa', rep)}${rep.raros ? `<p class="nota">${_ih('visor.interfaz.local.variablesPendientes',{n:rep.raros})}</p>` : ''}<div class="acciones"><button class="btn btn-primary" id="if-inst">${_ih('visor.interfaz.instalarBoton')}</button></div></div>`;
+                    $('if-inst').addEventListener('click', () => {
+                        try { I18n.instalar(r.result, true); UI.cerrarModal(); UI.refrescar(); Datos.cabecera(); UI.toast(_i('visor.interfaz.instalada', rep)); }
+                        catch (x) { $('if-msg').innerHTML = `<div class="error-box">${esc(x.message)}</div>`; }
+                    });
                 } catch (x) { $('if-msg').innerHTML = `<div class="error-box">${esc(x.message)}</div>`; }
             };
             r.readAsText(f);
         });
+        $('if-plantilla').addEventListener('click', () => this.descargarPlantilla());
+        $('if-csv').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) this.importarArchivo(f); });
+        if ($('if-terminar-prueba')) $('if-terminar-prueba').onclick = () => this.terminarPrueba();
+        if (this.propuesta) this.pintarEditor();
+    },
+    descargarPlantilla() {
+        if (this.propuesta && this.progreso().traducidos && !confirm(_i('visor.interfaz.local.confirmarNuevaPlantilla'))) return;
+        const base = $('if-base') ? $('if-base').value : '';
+        this.propuesta = this.plantilla(base);
+        this.propuesta.archivo = `taniuk_interfaz_${base || 'nueva'}.csv`;
+        this.pagina = 0; this.guardarBorrador(); this.pintarEditor();
+        descargar(`taniuk_interfaz_${base || 'nueva'}.csv`, this.crearCsv(this.filasCsv()), 'text/csv;charset=utf-8');
+        UI.toast(_i('visor.interfaz.local.plantillaLista'));
     }
 };
 
